@@ -69,7 +69,7 @@
     "@opentelemetry/instrumentation-undici": "0.36.1",
     "@opentelemetry/resources": "3.1.2",
     "@opentelemetry/sdk-trace": "3.1.2",
-    "i18next": "27.2.10",
+    "i18next": "27.2.11",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -85,7 +85,7 @@
     "@storybook/svelte": "11.0.2",
     "@storybook/sveltekit": "11.0.2",
     "@sveltejs/adapter-node": "6.0.6",
-    "@sveltejs/kit": "3.4.1",
+    "@sveltejs/kit": "3.5.0",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@trivago/prettier-plugin-sort-imports": "6.0.3",
     "@types/node": "26.6.11",
@@ -97,7 +97,7 @@
     "eslint-plugin-svelte": "3.24.1",
     "estree-walker": "3.0.3",
     "globals": "17.15.0",
-    "i18next-cli": "1.96.1",
+    "i18next-cli": "1.97.0",
     "i18next-cli-plugin-svelte": "2.5.0",
     "jsdom": "31.0.1",
     "playwright": "1.65.2",
