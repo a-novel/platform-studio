@@ -21,30 +21,18 @@
 The creative workspace for building and managing stories in Agora.
 
 [![X (formerly Twitter) Follow](https://img.shields.io/twitter/follow/agorastoryverse)](https://twitter.com/agorastoryverse)
-[![Discord](https://img.shields.io/discord/1315240114691248138?logo=discord)](https://discord.gg/rp4Qr8cA)
+[![Fluxer](https://img.shields.io/badge/Fluxer-Agora-blue?logo=fluxer)](https://fluxer.gg/zrf7UIAg)
 
 <hr />
 
 ![GitHub repo file or directory count](https://img.shields.io/github/directory-file-count/a-novel/platform-studio)
 ![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/a-novel/platform-studio)
 [![License: RPL-1.5](https://img.shields.io/badge/license-RPL--1.5-blue)](LICENSE)
+
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/a-novel/platform-studio/main.yaml)
 [![codecov](https://codecov.io/gh/a-novel/platform-studio/graph/badge.svg)](https://codecov.io/gh/a-novel/platform-studio)
 
 ![Coverage graph](https://codecov.io/gh/a-novel/platform-studio/graphs/sunburst.svg)
-
-## What it does
-
-Studio is Agora's browser application for creators. Its SvelteKit server renders the pages and is
-the only caller of the platform services. Session tokens stay in server-set cookies and never reach
-browser code.
-
-People sign in on the account platform, which serves every account form. Studio is an OAuth 2.0
-client of it: the authorization code grant with PKCE, which Studio's server completes with the
-authentication service.
-
-Studio ships as one container image. The [published Storybook](https://a-novel.github.io/platform-studio/)
-shows every screen state.
 
 ## Deploying
 
