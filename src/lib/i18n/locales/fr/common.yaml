@@ -229,9 +229,10 @@ projects:
   results_other: "{{count}} résultats"
   row:
     created: Créé le {{when}}
+    createdToday: Créé {{when}}
     details: Détails de {{title}}
-    edited: Modifié {{when}}
-    latest: Dernier projet modifié
+    edited: Modifié le {{when}}
+    editedToday: Modifié {{when}}
   search:
     clear: Effacer la recherche
     label: Rechercher un projet

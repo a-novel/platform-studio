@@ -242,9 +242,10 @@ export default interface Resources {
       "results_other": "{{count}} results",
       "row": {
         "created": "Created on {{when}}",
+        "createdToday": "Created {{when}}",
         "details": "Details for {{title}}",
-        "edited": "Edited {{when}}",
-        "latest": "Most recently edited project"
+        "edited": "Edited on {{when}}",
+        "editedToday": "Edited {{when}}"
       },
       "search": {
         "clear": "Clear search",

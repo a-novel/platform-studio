@@ -61,6 +61,9 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   const harbor = page.getByRole("article", { name: "Les Heures claires" });
   await expect(harbor.getByText("Drama", { exact: true })).toBeVisible();
   await expect(harbor.getByText("Historical", { exact: true })).toBeVisible();
+  await expect(harbor.getByText("Français", { exact: true })).toBeVisible();
+  await expect(harbor.getByText(/^Edited /)).toBeVisible();
+  await expect(harbor.getByText(/^Created /)).toBeVisible();
   const image = harbor.locator("img");
   await expect(image).toHaveCount(1);
   if (isMobile) {
@@ -71,7 +74,6 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
     await expect(image).toBeVisible();
     await expect.poll(() => loaded(image)).toBe(true);
   }
-  await expect(harbor.getByText("Français", { exact: true })).toBeVisible();
   await expect(harbor.getByText("roman-maritime", { exact: true })).toBeVisible();
   await expect(harbor.getByText("années-50", { exact: true })).toBeVisible();
   if (isMobile) await harbor.getByRole("button").click();

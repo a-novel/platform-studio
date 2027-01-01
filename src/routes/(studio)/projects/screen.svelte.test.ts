@@ -88,17 +88,22 @@ describe("projects screen", () => {
       .elements()
       .map((heading) => heading.textContent);
     expect(titles).toEqual(projects.map(({ title }) => title));
-    await expect.element(page.getByText("Edited 5 minutes ago")).toBeVisible();
-
     const newest = page.getByRole("article", { name: harbor.title });
-    const bookmark = newest.getByRole("img", { name: "Most recently edited project" });
+    await expect.element(newest.getByText("Edited 5 minutes ago")).toBeVisible();
+    await expect.element(newest.getByText(/^Created on /)).toBeVisible();
+    expect(newest.getByRole("button").element().hasAttribute("title")).toBe(false);
     const flag = newest.getByText("Français").element().parentElement!.querySelector("svg")!;
-    const mark = bookmark.element().getBoundingClientRect();
-    expect(mark.width).toBe(flag.getBoundingClientRect().width);
-    expect(mark.right).toBeCloseTo(flag.getBoundingClientRect().right, 0);
-    expect(mark.left).toBeGreaterThan(newest.getByText("Français").element().getBoundingClientRect().right);
+    const icons = newest.element().querySelectorAll("time svg");
+    expect(icons).toHaveLength(2);
+    for (const icon of icons) {
+      expect(icon.getBoundingClientRect().width).toBe(flag.getBoundingClientRect().width);
+      expect(icon.getBoundingClientRect().right).toBeCloseTo(flag.getBoundingClientRect().right, 0);
+    }
 
     const row = page.getByRole("article", { name: notebooks.title });
+    expect(getComputedStyle(newest.element().querySelector("time")!).color).toBe(
+      getComputedStyle(row.element().querySelector("time")!).color
+    );
     await expect.element(row.getByText("Français")).toBeVisible();
     await expect.element(row.getByText("Psychological")).toBeVisible();
     await expect.element(row.getByText("huis-clos")).toBeVisible();
@@ -425,7 +430,16 @@ describe("projects screen", () => {
     await expect.element(row.getByRole("heading")).toBeVisible();
     const heading = row.getByRole("heading").element().getBoundingClientRect();
     await expect.element(row.element().querySelector("img")).not.toBeVisible();
-    for (const item of [plain.getByRole("heading"), row.getByText("Edited 5 minutes ago"), row.getByText("Drama")]) {
+    await expect.element(row.getByText("Français")).toBeVisible();
+    await expect.element(row.getByText(/^Edited /)).toHaveAttribute("datetime", harbor.editedAt.toISOString());
+    await expect.element(row.getByText(/^Created /)).toHaveAttribute("datetime", harbor.createdAt.toISOString());
+    for (const item of [
+      plain.getByRole("heading"),
+      row.getByText("Edited 5 minutes ago"),
+      row.getByText(/^Created /),
+      row.getByText("Drama"),
+    ]) {
+      await expect.element(item).toBeVisible();
       expect(item.element().getBoundingClientRect().left).toBeCloseTo(heading.left, 0);
     }
     await expect.element(row.getByText(harbor.premise)).not.toBeVisible();
@@ -451,7 +465,8 @@ describe("projects screen", () => {
     await expect.element(row.getByText(/^Created /)).toBeVisible();
     await userEvent.keyboard("{Enter}");
     await expect.element(details).toHaveAttribute("aria-expanded", "false");
-    await expect.element(row.getByText(/^Created /)).not.toBeInTheDocument();
+    await expect.element(row.getByText(/^Created /)).toBeVisible();
+    await expect.element(row.getByText(cartographer.premise)).not.toBeVisible();
   });
 
   it("returns focus to the invalid field from the save summary", async () => {

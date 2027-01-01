@@ -1,30 +1,28 @@
 <!--
 @component
-A project preview. Expanding it reveals the full premise, every label and both dates.
+A project preview with both dates and the writing language. Expanding reveals the full text and every label.
 -->
 <script lang="ts">
   import { localeNames } from "#lib/i18n/config.js";
 
   import type { ProjectRow } from "./controller.svelte";
-  import { timeAgo } from "./dates";
+  import { projectTime } from "./dates";
 
   import { getI18nContext } from "@a-novel-kit/nodelib-i18n/svelte";
   import { Badge, LanguageName, PanelHeader } from "@a-novel-kit/uikit";
 
-  import { Bookmark, ChevronDown } from "@lucide/svelte";
+  import { CalendarDays, ChevronDown, Clock } from "@lucide/svelte";
 
   let {
     project,
     now,
     genres,
-    latest,
     expanded,
     ontoggle,
   }: {
     project: ProjectRow;
     now: Date;
     genres: Record<string, string>;
-    latest: boolean;
     expanded: boolean;
     ontoggle: () => void;
   } = $props();
@@ -37,7 +35,8 @@ A project preview. Expanding it reveals the full premise, every label and both d
   const tagLabels = $derived(expanded ? project.tags : project.tags.slice(0, 2));
   const labelCount = $derived(project.genres.length + project.tags.length);
   const remaining = $derived(labelCount - genreLabels.length - tagLabels.length);
-  const latestLabel = $derived(latest ? t("projects.row.latest") : undefined);
+  const edited = $derived(projectTime(project.editedAt, now, i18n.language));
+  const created = $derived(projectTime(project.createdAt, now, i18n.language));
 </script>
 
 <article class={{ expanded }} aria-labelledby="{id}-title">
@@ -55,13 +54,30 @@ A project preview. Expanding it reveals the full premise, every label and both d
     type="button"
     class="toggle"
     aria-label={t("projects.row.details", { title: project.title })}
-    title={latestLabel}
     aria-expanded={expanded}
     aria-controls="{id}-details"
     onclick={ontoggle}
   >
     <span class="chevron"><ChevronDown size="var(--icon-size-md)" aria-hidden="true" /></span>
   </button>
+
+  <div class="facts">
+    <time datetime={project.editedAt.toISOString()}>
+      {edited.today ? t("projects.row.editedToday", edited) : t("projects.row.edited", edited)}
+      <span class="date-icon"><Clock size="var(--icon-size-md)" aria-hidden="true" /></span>
+    </time>
+    <time datetime={project.createdAt.toISOString()}>
+      {created.today ? t("projects.row.createdToday", created) : t("projects.row.created", created)}
+      <span class="date-icon"><CalendarDays size="var(--icon-size-md)" aria-hidden="true" /></span>
+    </time>
+    <span class="language">
+      <LanguageName
+        locale={project.language}
+        name={localeNames[project.language]}
+        style="flex-direction: row-reverse"
+      />
+    </span>
+  </div>
 
   <div id="{id}-details" class="details">
     {#if project.premise}
@@ -79,29 +95,6 @@ A project preview. Expanding it reveals the full premise, every label and both d
         {#if !expanded && labelCount > 2}<li class="more compact">+{labelCount - 2}</li>{/if}
       </ul>
     {/if}
-    {#if expanded}
-      <time datetime={project.createdAt.toISOString()}>
-        {t("projects.row.created", {
-          when: project.createdAt.toLocaleDateString(i18n.language, { dateStyle: "long" }),
-        })}
-      </time>
-    {/if}
-  </div>
-
-  <div class="facts">
-    <time class={{ latest }} datetime={project.editedAt.toISOString()}>
-      {t("projects.row.edited", { when: timeAgo(project.editedAt, now, i18n.language) })}
-      {#if latest}
-        <Bookmark size="var(--icon-size-md)" fill="currentColor" aria-label={latestLabel} role="img" />
-      {/if}
-    </time>
-    <span class="language">
-      <LanguageName
-        locale={project.language}
-        name={localeNames[project.language]}
-        style="flex-direction: row-reverse"
-      />
-    </span>
   </div>
 </article>
 
@@ -115,7 +108,7 @@ A project preview. Expanding it reveals the full premise, every label and both d
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "heading toggle"
-      "facts toggle"
+      "facts facts"
       "details details";
     column-gap: var(--space-4);
     align-items: center;
@@ -232,15 +225,10 @@ A project preview. Expanding it reveals the full premise, every label and both d
     white-space: nowrap;
   }
 
-  .facts,
   .labels {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-3);
-  }
-
-  .labels {
     gap: var(--space-1-5);
     margin: 0;
     padding: 0;
@@ -256,25 +244,25 @@ A project preview. Expanding it reveals the full premise, every label and both d
   }
 
   .facts,
-  .more,
-  time {
+  .more {
     color: var(--color-text-muted);
     font: var(--text-meta);
   }
 
   .facts {
+    display: grid;
     grid-area: facts;
+    justify-items: start;
+    gap: var(--space-1) var(--space-3);
     padding-block-start: var(--space-1);
   }
 
-  .facts time {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+  .language {
+    display: grid;
   }
 
-  .facts .latest {
-    color: var(--color-feedback-highlight-text);
+  .date-icon {
+    display: none;
   }
 
   /* Keep the same reading edge for every title, edit time and label. */
@@ -288,7 +276,6 @@ A project preview. Expanding it reveals the full premise, every label and both d
     }
 
     article:not(.expanded) p,
-    article:not(.expanded) .language,
     article:not(.expanded) .labels li:nth-child(n + 3):not(.compact) {
       display: none;
     }
@@ -299,6 +286,19 @@ A project preview. Expanding it reveals the full premise, every label and both d
 
     .details:has(> *) {
       padding-block-start: var(--space-2);
+    }
+  }
+
+  /* When the dates fit, the language can sit beside them instead of taking a third line. */
+  @container projects (21rem <= width < 44rem) {
+    .facts {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .language {
+      grid-row: 1 / 3;
+      grid-column: 2;
+      align-self: center;
     }
   }
 
@@ -313,14 +313,14 @@ A project preview. Expanding it reveals the full premise, every label and both d
       grid-template-columns: var(--art-width) minmax(0, 1fr) auto;
       grid-template-areas:
         "art heading toggle"
-        "art facts toggle"
+        "art facts facts"
         "art details details";
     }
 
     .expanded:has(.art) {
       grid-template-areas:
         "art heading toggle"
-        "art facts toggle"
+        "art facts facts"
         "details details details";
     }
   }
@@ -358,15 +358,19 @@ A project preview. Expanding it reveals the full premise, every label and both d
     }
 
     .facts {
-      flex-direction: column;
-      justify-content: center;
-      align-items: flex-end;
+      align-content: center;
+      justify-items: end;
       padding-block-start: 0;
     }
 
     .facts time {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .date-icon {
       display: grid;
-      grid-template-columns: auto var(--icon-size-md);
     }
   }
 </style>

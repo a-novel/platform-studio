@@ -62,13 +62,6 @@ The writer's projects in reading order. A phone keeps search and creation within
     { value: "title-descending", label: t("projects.sort.titleZA") },
   ] as const);
 
-  // The bookmark belongs to the whole library, even when the search hides its latest project.
-  const latest = $derived(
-    listing && listing.projects.length > 1
-      ? listing.projects.reduce((a, b) => (a.editedAt >= b.editedAt ? a : b))
-      : null
-  );
-
   let screen: HTMLDivElement;
   function clearSearch() {
     controller.search("");
@@ -136,7 +129,6 @@ The writer's projects in reading order. A phone keeps search and creation within
                     {project}
                     now={listing.now}
                     {genres}
-                    latest={project.id === latest?.id}
                     expanded={controller.state.expandedIDs.includes(project.id)}
                     ontoggle={() => controller.toggleDetails(project.id)}
                   />
