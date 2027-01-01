@@ -222,8 +222,8 @@ importers:
         specifier: 2.20.0
         version: 2.20.0(@a-novel-kit/nodelib-browser@2.17.0(@grafana/faro-web-sdk@2.18.0)(@grafana/faro-web-tracing@2.18.0)(zod@4.6.7))(zod@4.6.7)
       '@a-novel/service-narrative-engine-rest':
-        specifier: 1.9.1
-        version: 1.9.1(@a-novel-kit/nodelib-browser@2.17.0(@grafana/faro-web-sdk@2.18.0)(@grafana/faro-web-tracing@2.18.0)(zod@4.6.7))(zod@4.6.7)
+        specifier: 2.0.0
+        version: 2.0.0(@a-novel-kit/nodelib-browser@2.17.0(@grafana/faro-web-sdk@2.18.0)(@grafana/faro-web-tracing@2.18.0)(zod@4.6.7))(zod@4.6.7)
       '@a-novel/service-profile-rest':
         specifier: 1.2.0
         version: 1.2.0(@a-novel-kit/nodelib-browser@2.17.0(@grafana/faro-web-sdk@2.18.0)(@grafana/faro-web-tracing@2.18.0)(zod@4.6.7))(zod@4.6.7)
@@ -516,8 +516,8 @@ packages:
       '@a-novel-kit/nodelib-browser': ^2.13.0
       zod: ^4.3.6
 
-  '@a-novel/service-narrative-engine-rest@1.9.1':
-    resolution: {integrity: sha512-Tt4tBoSoMS9U+Ha1HHXFeKcZ2Ze8wWR4PHFQ8qo3FGOcBtJuRAkyVkRFYBb0Ztk3yKYL1ZknYmN5bVb2FybdJw==, tarball: https://npm.pkg.github.com/download/@a-novel/service-narrative-engine-rest/1.9.1/cfeb41d2a2b5ed9d95b9c38e2825d731b688816c}
+  '@a-novel/service-narrative-engine-rest@2.0.0':
+    resolution: {integrity: sha512-oAbESNHjaGtgDDx+oYzWL1x33QlHM/l8kph2Wt3UB7FT2u44QY5lmA81is2Q8I6yS6IEnR/GHrqs9VVHePJLHA==, tarball: https://npm.pkg.github.com/download/@a-novel/service-narrative-engine-rest/2.0.0/24b8624ea98c0e03a71c471dc1d098ca5875ce53}
     engines: {node: '>=23.11.0', npm: '>=10.9.2'}
     peerDependencies:
       '@a-novel-kit/nodelib-browser': ^2.13.0
@@ -3298,7 +3298,7 @@ snapshots:
       '@a-novel-kit/nodelib-browser': 2.17.0(@grafana/faro-web-sdk@2.18.0)(@grafana/faro-web-tracing@2.18.0)(zod@4.6.7)
       zod: 4.6.7
 
-  '@a-novel/service-narrative-engine-rest@1.9.1(@a-novel-kit/nodelib-browser@2.17.0(@grafana/faro-web-sdk@2.18.0)(@grafana/faro-web-tracing@2.18.0)(zod@4.6.7))(zod@4.6.7)':
+  '@a-novel/service-narrative-engine-rest@2.0.0(@a-novel-kit/nodelib-browser@2.17.0(@grafana/faro-web-sdk@2.18.0)(@grafana/faro-web-tracing@2.18.0)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@a-novel-kit/nodelib-browser': 2.17.0(@grafana/faro-web-sdk@2.18.0)(@grafana/faro-web-tracing@2.18.0)(zod@4.6.7)
       zod: 4.6.7
