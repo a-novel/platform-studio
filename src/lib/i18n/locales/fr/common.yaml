@@ -33,7 +33,7 @@ projects:
     languageHint: La langue de votre récit. La langue de l’interface reste la même.
     languageRequired: Choisissez la langue dans laquelle vous écrivez.
     logo:
-      hint: Affiché à côté du titre. Privilégiez un logo clair au format paysage sur fond transparent.
+      hint: Sur grand écran, le logo apparaît à côté du titre. Privilégiez un logo clair au format paysage sur fond transparent.
       label: Logo
     logoPending: Projet enregistré. Le logo reste à vérifier.
     premise: Prémisse

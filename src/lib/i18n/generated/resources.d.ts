@@ -40,7 +40,7 @@ export default interface Resources {
         "languageHint": "The language you write in. Your interface stays the same.",
         "languageRequired": "Choose the language you write in.",
         "logo": {
-          "hint": "Shown beside the title. Light, wide logos on a transparent background work best.",
+          "hint": "Appears beside the title on larger screens. Light, wide logos on a transparent background work best.",
           "label": "Logo"
         },
         "logoPending": "Project saved. The logo still needs attention.",
