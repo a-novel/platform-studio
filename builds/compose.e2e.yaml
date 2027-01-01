@@ -228,33 +228,6 @@ services:
       # The issuer answers 404 at once, which the platform reads as no planned downtime.
       DOWNTIME_URL: http://service-token-issuer:8080/downtime.json
 
-  postgres-genai:
-    image: ghcr.io/a-novel/service-genai/database:v0.13.0@sha256:9aafca234ebd25ca3db0f29546264d6f748e1f3b2ab500006364c6af8c6292d9
-    environment: *postgres-environment
-    healthcheck: *postgres-healthcheck
-
-  # The narrative engine reaches genai for its health check alone here: the journeys submit no generation.
-  service-genai:
-    image: ghcr.io/a-novel/service-genai/standalone-grpc:v0.13.0@sha256:997dac132c25959de9dcae494a7b6fe0a0330d992315f328ed0195907b8c7c39
-    depends_on:
-      postgres-genai:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "grpcurl", "--plaintext", "-d", "", "localhost:8080", "grpc.health.v1.Health/Check"]
-      interval: 1s
-      timeout: 5s
-      retries: 30
-    environment:
-      POSTGRES_HOST: postgres-genai
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DATABASE: postgres
-      POSTGRES_TLS_ENABLED: "false"
-      # A closed port: a model call fails before it reaches any provider.
-      OPENAI_BASE_URL: "http://127.0.0.1:1/v1"
-      OPENAI_API_KEY: test-only
-
   postgres-narrative-engine:
     image: ghcr.io/a-novel/service-narrative-engine/database:v2.0.0@sha256:663eec6e719f195180f51798f8ed4a0aa06f48a3565ec149abc3f0d6dbd558ba
     environment: *postgres-environment
@@ -269,8 +242,6 @@ services:
       postgres-narrative-engine:
         condition: service_healthy
       service-json-keys:
-        condition: service_healthy
-      service-genai:
         condition: service_healthy
     # Podman ignores the image's own check, so the journeys' wait needs this one.
     healthcheck:
@@ -287,7 +258,5 @@ services:
       POSTGRES_TLS_ENABLED: "false"
       SERVICE_JSON_KEYS_HOST: service-json-keys
       SERVICE_JSON_KEYS_PORT: 8080
-      SERVICE_GENAI_HOST: service-genai
-      SERVICE_GENAI_PORT: 8080
       # Every journey comes from one address.
       REST_RATE_LIMITS_ENABLED: "false"

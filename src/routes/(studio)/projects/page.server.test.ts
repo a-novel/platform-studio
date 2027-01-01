@@ -42,8 +42,8 @@ const project: Project = {
   logoChecksum,
 };
 
-/** The project as its creation returns it, without a logo. Only version 1 of the engine's client reads the layers. */
-const created = { ...project, logoChecksum: undefined, layers: [] };
+/** The project as its creation returns it, without a logo. */
+const created = { ...project, logoChecksum: undefined };
 
 /** The project as the save returns it, for the browser database to take. */
 const stored = {

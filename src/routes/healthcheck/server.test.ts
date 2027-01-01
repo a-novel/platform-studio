@@ -32,7 +32,6 @@ const authenticationDependencies = {
 };
 const jsonKeysDependencies = { "client:postgres": { status: "up" as const } };
 const narrativeEngineDependencies = {
-  "api:genai": { status: "up" as const },
   "api:jsonKeys": { status: "up" as const },
   "client:postgres": { status: "up" as const },
 };
