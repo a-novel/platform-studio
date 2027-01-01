@@ -73,7 +73,6 @@ A project preview with the last edit and writing language. Expanding reveals the
       {created}
     </time>
     <span class="language" lang={project.language}>
-      <span aria-hidden="true">{localeNames[project.language]}</span>
       <Flag locale={project.language} label={localeNames[project.language]} />
     </span>
   </div>
@@ -257,7 +256,6 @@ A project preview with the last edit and writing language. Expanding reveals the
     font-variant-numeric: tabular-nums;
   }
 
-  .language,
   .facts time {
     display: flex;
     align-items: center;
@@ -304,8 +302,7 @@ A project preview with the last edit and writing language. Expanding reveals the
         "facts facts";
     }
 
-    article:not(.expanded) .created,
-    .language > span {
+    article:not(.expanded) .created {
       display: none;
     }
 

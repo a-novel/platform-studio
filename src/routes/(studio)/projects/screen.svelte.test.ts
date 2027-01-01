@@ -95,7 +95,7 @@ describe("projects screen", () => {
     expect(created!.textContent?.trim()).toBe(`Created ${date}`);
     expect(newest.getByRole("button").element().hasAttribute("title")).toBe(false);
     const flag = newest.getByRole("img", { name: "Français" }).element();
-    expect(flag.parentElement!.innerText).toBe("Français");
+    expect(flag.parentElement!.innerText).toBe("");
     const creation = created!.getBoundingClientRect();
     const dateGap = creation.top - edited!.getBoundingClientRect().bottom;
     expect(flag.parentElement!.getBoundingClientRect().top - creation.bottom).toBeGreaterThan(dateGap);
