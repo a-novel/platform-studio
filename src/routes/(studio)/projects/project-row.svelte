@@ -192,13 +192,13 @@ A project preview with the last edit and writing language. Expanding reveals the
   .details {
     display: grid;
     grid-area: details;
-    gap: var(--space-2);
+    gap: var(--space-4);
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
 
   .details:has(> *) {
-    padding-block-start: var(--space-3);
+    padding-block-start: var(--space-2);
   }
 
   /* A positioned badge must not intercept the preview button. */
@@ -252,8 +252,8 @@ A project preview with the last edit and writing language. Expanding reveals the
     display: grid;
     grid-area: facts;
     justify-items: start;
-    gap: var(--space-1) var(--space-3);
-    padding-block-start: var(--space-1);
+    gap: var(--space-2) var(--space-3);
+    padding-block-start: var(--space-4);
     font-variant-numeric: tabular-nums;
   }
 
@@ -284,10 +284,6 @@ A project preview with the last edit and writing language. Expanding reveals the
       display: list-item;
     }
 
-    .details:has(> *) {
-      padding-block-start: var(--space-2);
-    }
-
     .facts {
       grid-template-columns: minmax(0, 1fr) auto;
     }
@@ -301,10 +297,6 @@ A project preview with the last edit and writing language. Expanding reveals the
 
   /* Phone previews end with a single line. Keep both dates near the title above a long expanded premise. */
   @container projects (width < 36rem) {
-    article {
-      padding-block: var(--space-4);
-    }
-
     article:not(.expanded) {
       grid-template-areas:
         "heading toggle"
@@ -315,10 +307,6 @@ A project preview with the last edit and writing language. Expanding reveals the
     article:not(.expanded) .created,
     .language > span {
       display: none;
-    }
-
-    .facts {
-      padding-block-start: var(--space-2);
     }
 
     .language {
@@ -356,8 +344,9 @@ A project preview with the last edit and writing language. Expanding reveals the
       grid-template-areas:
         "heading facts toggle"
         "details facts toggle";
-      column-gap: var(--space-6);
+      column-gap: var(--space-8);
       align-items: start;
+      padding: var(--space-8);
     }
 
     article:has(.art) {
@@ -370,10 +359,6 @@ A project preview with the last edit and writing language. Expanding reveals the
     article:not(:has(.details > *)) .heading {
       grid-row: 1 / -1;
       align-self: center;
-    }
-
-    .details:has(> *) {
-      padding-block-start: var(--space-1);
     }
 
     .facts,

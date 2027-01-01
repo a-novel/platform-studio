@@ -20,6 +20,7 @@ Creates a project: its title, language, premise, genres and tags, and its logo.
     LanguageName,
     Select,
     type SelectOption,
+    Stack,
     TagInput,
     Textarea,
   } from "@a-novel-kit/uikit";
@@ -150,28 +151,30 @@ Creates a project: its title, language, premise, genres and tags, and its logo.
       />
     {/if}
 
-    <Field label={t("projects.dialog.title")} controlId="{formId}-title" error={fields.title} required>
-      {#snippet children(control)}
-        <Input {...control} name="title" maxlength={80} autocomplete="off" />
-      {/snippet}
-    </Field>
+    <Stack>
+      <Field label={t("projects.dialog.title")} controlId="{formId}-title" error={fields.title} required>
+        {#snippet children(control)}
+          <Input {...control} name="title" maxlength={80} autocomplete="off" />
+        {/snippet}
+      </Field>
 
-    <Field
-      label={t("projects.dialog.language")}
-      hint={t("projects.dialog.languageHint")}
-      controlId="{formId}-language"
-      error={fields.language}
-    >
-      {#snippet children(control)}
-        <Select
-          {...control}
-          name="language"
-          options={languages}
-          controller={controller.languageSelect}
-          renderOption={languageOption}
-        />
-      {/snippet}
-    </Field>
+      <Field
+        label={t("projects.dialog.language")}
+        hint={t("projects.dialog.languageHint")}
+        controlId="{formId}-language"
+        error={fields.language}
+      >
+        {#snippet children(control)}
+          <Select
+            {...control}
+            name="language"
+            options={languages}
+            controller={controller.languageSelect}
+            renderOption={languageOption}
+          />
+        {/snippet}
+      </Field>
+    </Stack>
 
     <Field
       label={t("projects.dialog.premise")}
@@ -184,29 +187,31 @@ Creates a project: its title, language, premise, genres and tags, and its logo.
       {/snippet}
     </Field>
 
-    <ChipGroup
-      legend={t("projects.dialog.genres")}
-      hint={t("projects.dialog.genresHint")}
-      id="{formId}-genres"
-      tabindex={-1}
-      error={fields.genres}
-      name="genres"
-      searchLabel={t("projects.dialog.genresSearch")}
-      tone="accent"
-      options={genres}
-      controller={controller.genreChips}
-    />
+    <Stack>
+      <ChipGroup
+        legend={t("projects.dialog.genres")}
+        hint={t("projects.dialog.genresHint")}
+        id="{formId}-genres"
+        tabindex={-1}
+        error={fields.genres}
+        name="genres"
+        searchLabel={t("projects.dialog.genresSearch")}
+        tone="accent"
+        options={genres}
+        controller={controller.genreChips}
+      />
 
-    <Field
-      label={t("projects.dialog.tags")}
-      hint={t("projects.dialog.tagsHint")}
-      controlId="{formId}-tags"
-      error={fields.tags}
-    >
-      {#snippet children(control)}
-        <TagInput {...control} name="tags" controller={controller.tagInput} />
-      {/snippet}
-    </Field>
+      <Field
+        label={t("projects.dialog.tags")}
+        hint={t("projects.dialog.tagsHint")}
+        controlId="{formId}-tags"
+        error={fields.tags}
+      >
+        {#snippet children(control)}
+          <TagInput {...control} name="tags" controller={controller.tagInput} />
+        {/snippet}
+      </Field>
+    </Stack>
 
     <LogoField
       controlId="{formId}-logo"
@@ -237,6 +242,6 @@ Creates a project: its title, language, premise, genres and tags, and its logo.
 <style>
   .project-form {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-8);
   }
 </style>

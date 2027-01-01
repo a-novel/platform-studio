@@ -283,7 +283,7 @@ The writer's projects in reading order. A phone keeps search and creation within
   }
 
   .library {
-    padding-block: var(--space-4) var(--space-12);
+    padding-block: var(--space-6) var(--space-12);
   }
 
   .rows {
@@ -299,6 +299,10 @@ The writer's projects in reading order. A phone keeps search and creation within
   .phone-actions {
     display: none;
     padding-block-end: var(--space-3);
+  }
+
+  .create {
+    margin-inline-start: var(--space-3);
   }
 
   /* Measure the space left by the navigation rail. Keep all three header controls together. */
