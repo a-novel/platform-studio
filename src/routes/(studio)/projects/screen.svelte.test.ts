@@ -89,14 +89,19 @@ describe("projects screen", () => {
       .map((heading) => heading.textContent);
     expect(titles).toEqual(projects.map(({ title }) => title));
     const newest = page.getByRole("article", { name: harbor.title });
-    await expect.element(newest.getByText("Edited 5 minutes ago")).toBeVisible();
-    await expect.element(newest.getByText(/^Created on /)).toBeVisible();
+    const [edited, created] = newest.getByRole("time").elements();
+    expect(edited!.textContent?.trim()).toBe("Edited 5 minutes ago");
+    const date = harbor.createdAt.toLocaleDateString("en", { dateStyle: "medium" });
+    expect(created!.textContent?.trim()).toBe(`Created ${date}`);
     expect(newest.getByRole("button").element().hasAttribute("title")).toBe(false);
-    const flag = newest.getByText("Français").element().parentElement!.querySelector("svg")!;
+    const flag = newest.getByRole("img", { name: "Français" }).element();
+    expect(flag.parentElement!.innerText).toBe("Français");
+    const chevron = newest.getByRole("button").element().querySelector("svg")!;
     const icons = newest.element().querySelectorAll("time svg");
     expect(icons).toHaveLength(2);
     for (const icon of icons) {
-      expect(icon.getBoundingClientRect().width).toBe(flag.getBoundingClientRect().width);
+      expect(icon.getBoundingClientRect().width).toBe(chevron.getBoundingClientRect().width);
+      expect(icon.getBoundingClientRect().width).toBe(16);
       expect(icon.getBoundingClientRect().right).toBeCloseTo(flag.getBoundingClientRect().right, 0);
     }
 
@@ -104,7 +109,7 @@ describe("projects screen", () => {
     expect(getComputedStyle(newest.element().querySelector("time")!).color).toBe(
       getComputedStyle(row.element().querySelector("time")!).color
     );
-    await expect.element(row.getByText("Français")).toBeVisible();
+    await expect.element(row.getByRole("img", { name: "Français" })).toBeVisible();
     await expect.element(row.getByText("Psychological")).toBeVisible();
     await expect.element(row.getByText("huis-clos")).toBeVisible();
     await expect.element(row.getByRole("button", { name: /edit/i })).not.toBeInTheDocument();
@@ -430,15 +435,18 @@ describe("projects screen", () => {
     await expect.element(row.getByRole("heading")).toBeVisible();
     const heading = row.getByRole("heading").element().getBoundingClientRect();
     await expect.element(row.element().querySelector("img")).not.toBeVisible();
-    await expect.element(row.getByText("Français")).toBeVisible();
-    await expect.element(row.getByText(/^Edited /)).toHaveAttribute("datetime", harbor.editedAt.toISOString());
-    await expect.element(row.getByText(/^Created /)).toHaveAttribute("datetime", harbor.createdAt.toISOString());
-    for (const item of [
-      plain.getByRole("heading"),
-      row.getByText("Edited 5 minutes ago"),
-      row.getByText(/^Created /),
-      row.getByText("Drama"),
-    ]) {
+    const flag = row.getByRole("img", { name: "Français" });
+    await expect.element(flag).toBeVisible();
+    expect(flag.element().parentElement!.innerText).toBe("");
+    expect(row.getByRole("time").elements()).toHaveLength(1);
+    const edited = row.getByRole("time").filter({ hasText: "Edited" });
+    await expect.element(edited).toHaveAttribute("datetime", harbor.editedAt.toISOString());
+    const clock = edited.element().getBoundingClientRect();
+    const icon = flag.element().getBoundingClientRect();
+    expect(clock.top).toBeGreaterThan(row.getByText("Drama").element().getBoundingClientRect().bottom);
+    expect(icon.left).toBeGreaterThan(clock.right);
+    expect(icon.top + icon.height / 2).toBeCloseTo(clock.top + clock.height / 2, 0);
+    for (const item of [plain.getByRole("heading"), edited, row.getByText("Drama")]) {
       await expect.element(item).toBeVisible();
       expect(item.element().getBoundingClientRect().left).toBeCloseTo(heading.left, 0);
     }
@@ -447,7 +455,14 @@ describe("projects screen", () => {
     await expect.element(row.getByText("+2")).toBeVisible();
     await row.getByRole("button").click();
     await expect.element(row.getByText(harbor.premise)).toBeVisible();
-    await expect.element(row.getByText("Français")).toBeVisible();
+    await expect.element(flag).toBeVisible();
+    const created = row.getByRole("time").filter({ hasText: "Created" });
+    await expect.element(created).toHaveAttribute("datetime", harbor.createdAt.toISOString());
+    for (const time of [edited, created]) {
+      expect(time.element().querySelector("svg")!.getBoundingClientRect().width).toBeGreaterThan(0);
+      const event = time.getByText(/^(Edited|Created)$/).element();
+      expect(event.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    }
     await expect.element(row.getByText("roman-maritime")).toBeVisible();
     await expect.element(row.getByText("+2")).not.toBeInTheDocument();
   });
@@ -462,10 +477,11 @@ describe("projects screen", () => {
     const heading = row.getByRole("heading").element();
     expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(details.element().getBoundingClientRect().left);
     await details.click();
-    await expect.element(row.getByText(/^Created /)).toBeVisible();
+    const created = row.getByRole("time", { includeHidden: true }).filter({ hasText: "Created" });
+    await expect.element(created).toBeVisible();
     await userEvent.keyboard("{Enter}");
     await expect.element(details).toHaveAttribute("aria-expanded", "false");
-    await expect.element(row.getByText(/^Created /)).toBeVisible();
+    await expect.element(created).not.toBeVisible();
     await expect.element(row.getByText(cartographer.premise)).not.toBeVisible();
   });
 

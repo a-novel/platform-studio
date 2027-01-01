@@ -1,6 +1,6 @@
 <!--
 @component
-A project preview with both dates and the writing language. Expanding reveals the full text and every label.
+A project preview with the last edit and writing language. Expanding reveals the full text, both dates and every label.
 -->
 <script lang="ts">
   import { localeNames } from "#lib/i18n/config.js";
@@ -9,7 +9,7 @@ A project preview with both dates and the writing language. Expanding reveals th
   import { projectTime } from "./dates";
 
   import { getI18nContext } from "@a-novel-kit/nodelib-i18n/svelte";
-  import { Badge, LanguageName, PanelHeader } from "@a-novel-kit/uikit";
+  import { Badge, Flag, PanelHeader, VisuallyHidden } from "@a-novel-kit/uikit";
 
   import { CalendarDays, ChevronDown, Clock } from "@lucide/svelte";
 
@@ -35,8 +35,8 @@ A project preview with both dates and the writing language. Expanding reveals th
   const tagLabels = $derived(expanded ? project.tags : project.tags.slice(0, 2));
   const labelCount = $derived(project.genres.length + project.tags.length);
   const remaining = $derived(labelCount - genreLabels.length - tagLabels.length);
-  const edited = $derived(projectTime(project.editedAt, now, i18n.language));
-  const created = $derived(projectTime(project.createdAt, now, i18n.language));
+  const edited = $derived(projectTime(project.editedAt, now, i18n));
+  const created = $derived(projectTime(project.createdAt, now, i18n));
 </script>
 
 <article class={{ expanded }} aria-labelledby="{id}-title">
@@ -58,24 +58,23 @@ A project preview with both dates and the writing language. Expanding reveals th
     aria-controls="{id}-details"
     onclick={ontoggle}
   >
-    <span class="chevron"><ChevronDown size="var(--icon-size-md)" aria-hidden="true" /></span>
+    <span class="chevron"><ChevronDown size="var(--icon-size-sm)" aria-hidden="true" /></span>
   </button>
 
   <div class="facts">
     <time datetime={project.editedAt.toISOString()}>
-      {edited.today ? t("projects.row.editedToday", edited) : t("projects.row.edited", edited)}
-      <span class="date-icon"><Clock size="var(--icon-size-md)" aria-hidden="true" /></span>
+      <Clock size="var(--icon-size-sm)" aria-hidden="true" />
+      <VisuallyHidden>{t("projects.row.edited")}</VisuallyHidden>
+      {edited}
     </time>
-    <time datetime={project.createdAt.toISOString()}>
-      {created.today ? t("projects.row.createdToday", created) : t("projects.row.created", created)}
-      <span class="date-icon"><CalendarDays size="var(--icon-size-md)" aria-hidden="true" /></span>
+    <time class="created" datetime={project.createdAt.toISOString()}>
+      <CalendarDays size="var(--icon-size-sm)" aria-hidden="true" />
+      <VisuallyHidden>{t("projects.row.created")}</VisuallyHidden>
+      {created}
     </time>
-    <span class="language">
-      <LanguageName
-        locale={project.language}
-        name={localeNames[project.language]}
-        style="flex-direction: row-reverse"
-      />
+    <span class="language" lang={project.language}>
+      <span aria-hidden="true">{localeNames[project.language]}</span>
+      <Flag locale={project.language} label={localeNames[project.language]} />
     </span>
   </div>
 
@@ -255,14 +254,14 @@ A project preview with both dates and the writing language. Expanding reveals th
     justify-items: start;
     gap: var(--space-1) var(--space-3);
     padding-block-start: var(--space-1);
+    font-variant-numeric: tabular-nums;
   }
 
-  .language {
-    display: grid;
-  }
-
-  .date-icon {
-    display: none;
+  .language,
+  .facts time {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   /* Keep the same reading edge for every title, edit time and label. */
@@ -275,6 +274,7 @@ A project preview with both dates and the writing language. Expanding reveals th
       line-clamp: 2;
     }
 
+    article:not(.expanded) .details:not(:has(.labels)),
     article:not(.expanded) p,
     article:not(.expanded) .labels li:nth-child(n + 3):not(.compact) {
       display: none;
@@ -287,10 +287,7 @@ A project preview with both dates and the writing language. Expanding reveals th
     .details:has(> *) {
       padding-block-start: var(--space-2);
     }
-  }
 
-  /* When the dates fit, the language can sit beside them instead of taking a third line. */
-  @container projects (21rem <= width < 44rem) {
     .facts {
       grid-template-columns: minmax(0, 1fr) auto;
     }
@@ -299,6 +296,33 @@ A project preview with both dates and the writing language. Expanding reveals th
       grid-row: 1 / 3;
       grid-column: 2;
       align-self: center;
+    }
+  }
+
+  /* Phone previews end with a single line. Keep both dates near the title above a long expanded premise. */
+  @container projects (width < 36rem) {
+    article {
+      padding-block: var(--space-4);
+    }
+
+    article:not(.expanded) {
+      grid-template-areas:
+        "heading toggle"
+        "details details"
+        "facts facts";
+    }
+
+    article:not(.expanded) .created,
+    .language > span {
+      display: none;
+    }
+
+    .facts {
+      padding-block-start: var(--space-2);
+    }
+
+    .language {
+      grid-row: 1;
     }
   }
 
@@ -364,13 +388,7 @@ A project preview with both dates and the writing language. Expanding reveals th
     }
 
     .facts time {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-    }
-
-    .date-icon {
-      display: grid;
+      flex-direction: row-reverse;
     }
   }
 </style>

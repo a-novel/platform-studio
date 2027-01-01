@@ -241,11 +241,10 @@ export default interface Resources {
       "results_one": "{{count}} result",
       "results_other": "{{count}} results",
       "row": {
-        "created": "Created on {{when}}",
-        "createdToday": "Created {{when}}",
+        "created": "Created",
         "details": "Details for {{title}}",
-        "edited": "Edited on {{when}}",
-        "editedToday": "Edited {{when}}"
+        "edited": "Edited",
+        "today": "Today at {{when}}"
       },
       "search": {
         "clear": "Clear search",

@@ -61,19 +61,21 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   const harbor = page.getByRole("article", { name: "Les Heures claires" });
   await expect(harbor.getByText("Drama", { exact: true })).toBeVisible();
   await expect(harbor.getByText("Historical", { exact: true })).toBeVisible();
-  await expect(harbor.getByText("Français", { exact: true })).toBeVisible();
-  await expect(harbor.getByText(/^Edited /)).toBeVisible();
-  await expect(harbor.getByText(/^Created /)).toBeVisible();
+  await expect(harbor.getByRole("img", { name: "Français" })).toBeVisible();
+  await expect(harbor.getByRole("time").filter({ hasText: "Edited" })).toBeVisible();
+  const created = harbor.getByRole("time").filter({ hasText: "Created" });
   const image = harbor.locator("img");
   await expect(image).toHaveCount(1);
   if (isMobile) {
     await expect(image).toBeHidden();
+    await expect(created).toBeHidden();
     await expect(harbor.getByText("+2", { exact: true })).toBeVisible();
     await harbor.getByRole("button").click();
   } else {
     await expect(image).toBeVisible();
     await expect.poll(() => loaded(image)).toBe(true);
   }
+  await expect(created).toBeVisible();
   await expect(harbor.getByText("roman-maritime", { exact: true })).toBeVisible();
   await expect(harbor.getByText("années-50", { exact: true })).toBeVisible();
   if (isMobile) await harbor.getByRole("button").click();

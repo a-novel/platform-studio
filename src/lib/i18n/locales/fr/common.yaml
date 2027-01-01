@@ -228,11 +228,10 @@ projects:
   results_many: ""
   results_other: "{{count}} résultats"
   row:
-    created: Créé le {{when}}
-    createdToday: Créé {{when}}
+    created: Création
     details: Détails de {{title}}
-    edited: Modifié le {{when}}
-    editedToday: Modifié {{when}}
+    edited: Dernière modification
+    today: Aujourd’hui à {{when}}
   search:
     clear: Effacer la recherche
     label: Rechercher un projet
