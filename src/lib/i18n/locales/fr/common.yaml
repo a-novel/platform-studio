@@ -30,10 +30,10 @@ projects:
     genresSearch: Rechercher
     genresTooMany: Choisissez 10 genres au maximum.
     language: Langue
-    languageHint: La langue de votre récit. La langue de l’interface reste la même.
+    languageHint: La synchronisation et l’IA utilisent la langue du projet. La langue de l’interface reste la même.
     languageRequired: Choisissez la langue dans laquelle vous écrivez.
     logo:
-      hint: Sur grand écran, le logo apparaît à côté du titre. Privilégiez un logo clair au format paysage sur fond transparent.
+      hint: Privilégiez un logo clair sur fond transparent, au format 2:1 et d’au moins 256 × 128 px.
       label: Logo
     logoPending: Projet enregistré. Le logo reste à vérifier.
     premise: Prémisse

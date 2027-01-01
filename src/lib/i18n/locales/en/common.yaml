@@ -29,10 +29,10 @@ projects:
     genresSearch: Search
     genresTooMany: Choose up to 10 genres.
     language: Language
-    languageHint: The language you write in. Your interface stays the same.
+    languageHint: Sync and AI features use the project language. Your interface language stays the same.
     languageRequired: Choose the language you write in.
     logo:
-      hint: Appears beside the title on larger screens. Light, wide logos on a transparent background work best.
+      hint: For best results, use a light logo on a transparent background, ideally 2:1 and at least 256 × 128 px.
       label: Logo
     logoPending: Project saved. The logo still needs attention.
     premise: Premise

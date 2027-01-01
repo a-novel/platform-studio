@@ -96,6 +96,9 @@ describe("projects screen", () => {
     expect(newest.getByRole("button").element().hasAttribute("title")).toBe(false);
     const flag = newest.getByRole("img", { name: "Français" }).element();
     expect(flag.parentElement!.innerText).toBe("Français");
+    const creation = created!.getBoundingClientRect();
+    const dateGap = creation.top - edited!.getBoundingClientRect().bottom;
+    expect(flag.parentElement!.getBoundingClientRect().top - creation.bottom).toBeGreaterThan(dateGap);
     const chevron = newest.getByRole("button").element().querySelector("svg")!;
     const icons = newest.element().querySelectorAll("time svg");
     expect(icons).toHaveLength(2);
@@ -557,6 +560,8 @@ describe("projects screen", () => {
     render(ProjectsScreen, { controller }, withLocale());
 
     const dialog = page.getByRole("dialog", { name: "New project" });
+    await expect.element(dialog.getByText(/Sync and AI features use the project language/)).toBeVisible();
+    await expect.element(dialog.getByText(/2:1 and at least 256 × 128 px/)).toBeVisible();
     await dialog.getByRole("textbox", { name: "Title" }).fill("Salt");
     await dialog.getByRole("textbox", { name: "Premise" }).fill("A lighthouse keeper's last winter.");
     // The chips show the controller's choice, so a click asks it to add the genre rather than checking the box.

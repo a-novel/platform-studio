@@ -375,5 +375,9 @@ A project preview with the last edit and writing language. Expanding reveals the
     .facts time {
       flex-direction: row-reverse;
     }
+
+    .language {
+      margin-block-start: var(--space-2);
+    }
   }
 </style>
