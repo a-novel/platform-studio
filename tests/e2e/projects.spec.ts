@@ -59,13 +59,22 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   await expect(dialog).toBeHidden();
 
   const harbor = page.getByRole("article", { name: "Les Heures claires" });
-  await expect(harbor.getByText("Français", { exact: true })).toBeVisible();
   await expect(harbor.getByText("Drama", { exact: true })).toBeVisible();
   await expect(harbor.getByText("Historical", { exact: true })).toBeVisible();
+  const image = harbor.locator("img");
+  await expect(image).toHaveCount(1);
+  if (isMobile) {
+    await expect(image).toBeHidden();
+    await expect(harbor.getByText("+2", { exact: true })).toBeVisible();
+    await harbor.getByRole("button").click();
+  } else {
+    await expect(image).toBeVisible();
+    await expect.poll(() => loaded(image)).toBe(true);
+  }
+  await expect(harbor.getByText("Français", { exact: true })).toBeVisible();
   await expect(harbor.getByText("roman-maritime", { exact: true })).toBeVisible();
   await expect(harbor.getByText("années-50", { exact: true })).toBeVisible();
-  await expect(harbor.locator("img")).toHaveCount(1);
-  for (const image of await harbor.locator("img").all()) await expect.poll(() => loaded(image)).toBe(true);
+  if (isMobile) await harbor.getByRole("button").click();
 
   // A second project, without pictures, goes first.
   await page.getByRole("button", { name: "Create a project", exact: true }).click();
@@ -126,6 +135,7 @@ test("a project saved in one tab shows at once in the others, and in another bro
   page,
   account,
   browser,
+  isMobile,
 }, info) => {
   await signIn(page, account);
   const welcome = "Your first story";
@@ -148,7 +158,13 @@ test("a project saved in one tab shows at once in the others, and in another bro
   const other = await elsewhere.newPage();
   await signIn(other, account);
   await expectRows(other, ["Salt"]);
-  await expect.poll(() => loaded(other.getByRole("article", { name: "Salt" }).locator("img"))).toBe(true);
+  const syncedLogo = other.getByRole("article", { name: "Salt" }).locator("img");
+  if (isMobile) {
+    await expect(syncedLogo).toBeHidden();
+    await other.setViewportSize({ width: 1280, height: 800 });
+  }
+  await expect(syncedLogo).toBeVisible();
+  await expect.poll(() => loaded(syncedLogo)).toBe(true);
   await elsewhere.close();
 });
 

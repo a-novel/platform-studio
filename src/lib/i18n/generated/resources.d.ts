@@ -244,7 +244,7 @@ export default interface Resources {
         "created": "Created on {{when}}",
         "details": "Details for {{title}}",
         "edited": "Edited {{when}}",
-        "latest": "Last edited"
+        "latest": "Most recently edited project"
       },
       "search": {
         "clear": "Clear search",

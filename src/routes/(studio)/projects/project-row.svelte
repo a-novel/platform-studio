@@ -35,7 +35,9 @@ A project preview. Expanding it reveals the full premise, every label and both d
   const logo = $derived(project.logo !== failedLogo ? project.logo : undefined);
   const genreLabels = $derived(expanded ? project.genres : project.genres.slice(0, 2));
   const tagLabels = $derived(expanded ? project.tags : project.tags.slice(0, 2));
-  const remaining = $derived(project.genres.length + project.tags.length - genreLabels.length - tagLabels.length);
+  const labelCount = $derived(project.genres.length + project.tags.length);
+  const remaining = $derived(labelCount - genreLabels.length - tagLabels.length);
+  const latestLabel = $derived(latest ? t("projects.row.latest") : undefined);
 </script>
 
 <article class={{ expanded }} aria-labelledby="{id}-title">
@@ -49,7 +51,7 @@ A project preview. Expanding it reveals the full premise, every label and both d
 
   <div class="heading">
     <PanelHeader titleId="{id}-title">
-      {#snippet title()}<span lang={project.language} dir="auto">{project.title}</span>{/snippet}
+      {#snippet title()}<span class="title" lang={project.language} dir="auto">{project.title}</span>{/snippet}
     </PanelHeader>
   </div>
 
@@ -57,6 +59,7 @@ A project preview. Expanding it reveals the full premise, every label and both d
     type="button"
     class="toggle"
     aria-label={t("projects.row.details", { title: project.title })}
+    title={latestLabel}
     aria-expanded={expanded}
     aria-controls="{id}-details"
     onclick={ontoggle}
@@ -77,6 +80,7 @@ A project preview. Expanding it reveals the full premise, every label and both d
           <li><Badge>{tag}</Badge></li>
         {/each}
         {#if remaining}<li class="more">+{remaining}</li>{/if}
+        {#if !expanded && labelCount > 2}<li class="more compact">+{labelCount - 2}</li>{/if}
       </ul>
     {/if}
     {#if expanded}
@@ -90,12 +94,18 @@ A project preview. Expanding it reveals the full premise, every label and both d
 
   <div class="facts">
     <time class={{ latest }} datetime={project.editedAt.toISOString()}>
-      {#if latest}
-        <Bookmark size="var(--icon-size-sm)" fill="currentColor" aria-label={t("projects.row.latest")} role="img" />
-      {/if}
       {t("projects.row.edited", { when: timeAgo(project.editedAt, now, i18n.language) })}
+      {#if latest}
+        <Bookmark size="var(--icon-size-md)" fill="currentColor" aria-label={latestLabel} role="img" />
+      {/if}
     </time>
-    <LanguageName locale={project.language} name={localeNames[project.language]} />
+    <span class="language">
+      <LanguageName
+        locale={project.language}
+        name={localeNames[project.language]}
+        style="flex-direction: row-reverse"
+      />
+    </span>
   </div>
 </article>
 
@@ -106,19 +116,19 @@ A project preview. Expanding it reveals the full premise, every label and both d
 
     display: grid;
     position: relative;
-    grid-template-columns: var(--art-width) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "art heading toggle"
-      "details details details"
-      "facts facts facts";
+      "heading toggle"
+      "facts toggle"
+      "details details";
     column-gap: var(--space-4);
     align-items: center;
     transition: background-color var(--motion-state);
-    padding: var(--space-4);
+    padding: var(--space-6);
   }
 
   .art {
-    display: flex;
+    display: none;
     grid-area: art;
     justify-content: center;
     align-items: center;
@@ -244,8 +254,7 @@ A project preview. Expanding it reveals the full premise, every label and both d
   }
 
   .facts,
-  .labels,
-  .latest {
+  .labels {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -263,6 +272,10 @@ A project preview. Expanding it reveals the full premise, every label and both d
     min-inline-size: 0;
   }
 
+  .compact {
+    display: none;
+  }
+
   .facts,
   .more,
   time {
@@ -272,26 +285,76 @@ A project preview. Expanding it reveals the full premise, every label and both d
 
   .facts {
     grid-area: facts;
-    justify-content: space-between;
-    padding-block-start: var(--space-3);
+    padding-block-start: var(--space-1);
   }
 
-  .latest {
-    gap: var(--space-1);
+  .facts time {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .facts .latest {
     color: var(--color-feedback-highlight-text);
+  }
+
+  /* Keep the same reading edge for every title, edit time and label. */
+  @container projects (width < 44rem) {
+    article:not(.expanded) .title {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+
+    article:not(.expanded) p,
+    article:not(.expanded) .language,
+    article:not(.expanded) .labels li:nth-child(n + 3):not(.compact) {
+      display: none;
+    }
+
+    .compact {
+      display: list-item;
+    }
+
+    .details:has(> *) {
+      padding-block-start: var(--space-2);
+    }
+  }
+
+  @container projects (min-width: 36rem) {
+    .art {
+      display: flex;
+    }
+  }
+
+  @container projects (36rem <= width < 44rem) {
+    article {
+      grid-template-columns: var(--art-width) minmax(0, 1fr) auto;
+      grid-template-areas:
+        "art heading toggle"
+        "art facts toggle"
+        "art details details";
+    }
+
+    .expanded {
+      grid-template-areas:
+        "art heading toggle"
+        "art facts toggle"
+        "details details details";
+    }
   }
 
   @container projects (min-width: 44rem) {
     article {
       grid-template-rows: auto 1fr;
-
       grid-template-columns: var(--art-width) minmax(0, 1fr) auto auto;
       grid-template-areas:
         "art heading facts toggle"
         "art details facts toggle";
       column-gap: var(--space-6);
       align-items: start;
-      padding: var(--space-6);
     }
 
     article:not(:has(.details > *)) .heading {
@@ -313,6 +376,11 @@ A project preview. Expanding it reveals the full premise, every label and both d
       justify-content: center;
       align-items: flex-end;
       padding-block-start: 0;
+    }
+
+    .facts time {
+      display: grid;
+      grid-template-columns: auto var(--icon-size-md);
     }
   }
 </style>

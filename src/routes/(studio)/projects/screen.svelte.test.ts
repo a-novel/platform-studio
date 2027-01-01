@@ -76,6 +76,8 @@ describe("projects screen", () => {
   });
 
   it("lists each project as a row with its language, genres and tags, which offers no edit", async () => {
+    await page.viewport(1366, 800);
+    onTestFinished(() => page.viewport(414, 896));
     render(ProjectsScreen, { controller: fixedProjectsController({ model: ready }) }, withLocale());
 
     await expect.element(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible();
@@ -85,6 +87,14 @@ describe("projects screen", () => {
       .map((heading) => heading.textContent);
     expect(titles).toEqual(projects.map(({ title }) => title));
     await expect.element(page.getByText("Edited 5 minutes ago")).toBeVisible();
+
+    const newest = page.getByRole("article", { name: harbor.title });
+    const bookmark = newest.getByRole("img", { name: "Most recently edited project" });
+    const flag = newest.getByText("Français").element().parentElement!.querySelector("svg")!;
+    const mark = bookmark.element().getBoundingClientRect();
+    expect(mark.width).toBe(flag.getBoundingClientRect().width);
+    expect(mark.right).toBeCloseTo(flag.getBoundingClientRect().right, 0);
+    expect(mark.left).toBeGreaterThan(newest.getByText("Français").element().getBoundingClientRect().right);
 
     const row = page.getByRole("article", { name: notebooks.title });
     await expect.element(row.getByText("Français")).toBeVisible();
@@ -370,6 +380,29 @@ describe("projects screen", () => {
     expect(row.element().querySelectorAll("img")).toHaveLength(1);
     await page.getByRole("article", { name: salt.title }).getByRole("button").click();
     await expect.element(details).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it.each([320, 390])("lines up phone previews and opens the complete project at %ipx", async (width) => {
+    await page.viewport(width, 844);
+    onTestFinished(() => page.viewport(414, 896));
+    render(ProjectsScreen, { controller: projectsController() }, withLocale());
+    const row = page.getByRole("article", { name: harbor.title });
+    const fallback = page.getByRole("article", { name: cartographer.title });
+    await expect.element(row.getByRole("heading")).toBeVisible();
+    const heading = row.getByRole("heading").element().getBoundingClientRect();
+    await expect.element(row.element().querySelector("img")).not.toBeVisible();
+    await expect.element(fallback.element().querySelector<HTMLElement>('[aria-hidden="true"]')).not.toBeVisible();
+    for (const item of [fallback.getByRole("heading"), row.getByText("Edited 5 minutes ago"), row.getByText("Drama")]) {
+      expect(item.element().getBoundingClientRect().left).toBeCloseTo(heading.left, 0);
+    }
+    await expect.element(row.getByText(harbor.premise)).not.toBeVisible();
+    await expect.element(row.getByText("roman-maritime")).not.toBeVisible();
+    await expect.element(row.getByText("+2")).toBeVisible();
+    await row.getByRole("button").click();
+    await expect.element(row.getByText(harbor.premise)).toBeVisible();
+    await expect.element(row.getByText("Français")).toBeVisible();
+    await expect.element(row.getByText("roman-maritime")).toBeVisible();
+    await expect.element(row.getByText("+2")).not.toBeInTheDocument();
   });
 
   it("opens a project’s details by keyboard and keeps its title visible on a phone", async () => {
