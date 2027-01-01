@@ -8,7 +8,7 @@ import type { Locator, Page } from "playwright/test";
 
 const logo = fileURLToPath(new URL("pictures/logo.png", import.meta.url));
 
-/** Expects these rows in this order, by their names: a row showing its logo has no title text to read. */
+/** Expects these rows in this order, by their titles. */
 async function expectRows(page: Page, names: string[]) {
   const rows = page.getByRole("article");
   await expect(rows).toHaveCount(names.length);
@@ -42,10 +42,10 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   isMobile,
 }, info) => {
   await signIn(page, account);
-  await expect(page.getByRole("heading", { name: "A home for your stories…" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your first story" })).toBeVisible();
 
   // The first project, with a logo.
-  await page.getByRole("button", { name: "Start crafting now", exact: true }).click();
+  await page.getByRole("button", { name: "Create your first project", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Les Heures claires");
   await dialog.getByRole("combobox", { name: "Language" }).click();
@@ -59,7 +59,7 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   await expect(dialog).toBeHidden();
 
   const harbor = page.getByRole("article", { name: "Les Heures claires" });
-  await expect(harbor.getByRole("img", { name: "Français", exact: true })).toBeVisible();
+  await expect(harbor.getByText("Français", { exact: true })).toBeVisible();
   await expect(harbor.getByText("Drama", { exact: true })).toBeVisible();
   await expect(harbor.getByText("Historical", { exact: true })).toBeVisible();
   await expect(harbor.getByText("roman-maritime", { exact: true })).toBeVisible();
@@ -68,7 +68,7 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   for (const image of await harbor.locator("img").all()) await expect.poll(() => loaded(image)).toBe(true);
 
   // A second project, without pictures, goes first.
-  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("button", { name: "Create a project", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Salt");
   await dialog.getByRole("button", { name: "Create project", exact: true }).click();
@@ -105,7 +105,7 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   await expectRows(page, ["Les Heures claires"]);
   await search.fill("");
   await page.getByRole("combobox", { name: "Sort by", exact: true }).click();
-  await page.getByRole("option", { name: "Title", exact: true }).click();
+  await page.getByRole("option", { name: "Title A to Z", exact: true }).click();
   await expectRows(page, ["Les Heures claires", "Salt"]);
 
   // A load keeps the sort.
@@ -124,13 +124,13 @@ test("a project saved in one tab shows at once in the others, and in another bro
   browser,
 }, info) => {
   await signIn(page, account);
-  const welcome = "A home for your stories…";
+  const welcome = "Your first story";
   await expect(page.getByRole("heading", { name: welcome })).toBeVisible();
   const tab = await page.context().newPage();
   await tab.goto(home);
   await expect(tab.getByRole("heading", { name: welcome })).toBeVisible();
 
-  await page.getByRole("button", { name: "Start crafting now", exact: true }).click();
+  await page.getByRole("button", { name: "Create your first project", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Salt");
   await dialog.getByLabel("Logo", { exact: true }).setInputFiles(logo);

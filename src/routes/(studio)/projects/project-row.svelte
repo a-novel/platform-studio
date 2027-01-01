@@ -1,7 +1,6 @@
 <!--
 @component
-One of the writer's projects, set in a card: its logo or else its title, its premise, its genres and tags, then
-discreetly when it was edited and created, and in what language.
+A project preview. Expanding it reveals the full premise, every label and both dates.
 -->
 <script lang="ts">
   import { localeNames } from "#lib/i18n/config.js";
@@ -10,148 +9,310 @@ discreetly when it was edited and created, and in what language.
   import { timeAgo } from "./dates";
 
   import { getI18nContext } from "@a-novel-kit/nodelib-i18n/svelte";
-  import { Badge, Flag } from "@a-novel-kit/uikit";
+  import { Badge, LanguageName, PanelHeader } from "@a-novel-kit/uikit";
+
+  import { BookOpen, Bookmark, ChevronDown } from "@lucide/svelte";
 
   let {
     project,
     now,
     genres,
+    latest,
+    expanded,
+    ontoggle,
   }: {
     project: ProjectRow;
     now: Date;
-    /** The names of the genres the dialog offers, by the value a project stores. */
     genres: Record<string, string>;
+    latest: boolean;
+    expanded: boolean;
+    ontoggle: () => void;
   } = $props();
   const i18n = getI18nContext();
   const { t } = i18n;
+  const id = $props.id();
+  let failedLogo = $state<string>();
+  const logo = $derived(project.logo !== failedLogo ? project.logo : undefined);
+  const genreLabels = $derived(expanded ? project.genres : project.genres.slice(0, 2));
+  const tagLabels = $derived(expanded ? project.tags : project.tags.slice(0, 2));
+  const remaining = $derived(project.genres.length + project.tags.length - genreLabels.length - tagLabels.length);
 </script>
 
-<article class="project" aria-labelledby="project-{project.id}">
-  <h2 id="project-{project.id}" class="title">
-    {#if project.logo}
-      <img src={project.logo} height="64" alt={project.title} loading="lazy" decoding="async" />
+<article class={{ expanded }} aria-labelledby="{id}-title">
+  <div class="art" aria-hidden="true">
+    {#if logo}
+      <img src={logo} alt="" loading="lazy" decoding="async" onerror={() => (failedLogo = logo)} />
     {:else}
-      <span class="title-text">{project.title}</span>
+      <span class="placeholder"><BookOpen size="var(--size-8)" /></span>
     {/if}
-  </h2>
+  </div>
 
-  {#if project.premise}
-    <p class="premise">{project.premise}</p>
-  {/if}
+  <div class="heading">
+    <PanelHeader titleId="{id}-title">
+      {#snippet title()}<span lang={project.language} dir="auto">{project.title}</span>{/snippet}
+    </PanelHeader>
+  </div>
 
-  {#if project.genres.length > 0}
-    <ul class="labels">
-      {#each project.genres as genre (genre)}
-        <li><Badge tone="accent">{genres[genre] ?? genre}</Badge></li>
-      {/each}
-    </ul>
-  {/if}
+  <button
+    type="button"
+    class="toggle"
+    aria-label={t("projects.row.details", { title: project.title })}
+    aria-expanded={expanded}
+    aria-controls="{id}-details"
+    onclick={ontoggle}
+  >
+    <span class="chevron"><ChevronDown size="var(--icon-size-md)" aria-hidden="true" /></span>
+  </button>
 
-  {#if project.tags.length > 0}
-    <ul class="labels">
-      {#each project.tags as tag (tag)}
-        <li><Badge tone="brand">{tag}</Badge></li>
-      {/each}
-    </ul>
-  {/if}
-
-  <p class="facts">
-    <span class="dates">
-      <time datetime={project.editedAt.toISOString()}>
-        {t("projects.row.edited", { when: timeAgo(project.editedAt, now, i18n.language) })}
-      </time>
+  <div id="{id}-details" class="details">
+    {#if project.premise}
+      <p lang={project.language} dir="auto">{project.premise}</p>
+    {/if}
+    {#if genreLabels.length || tagLabels.length}
+      <ul class="labels">
+        {#each genreLabels as genre (genre)}
+          <li><Badge tone="accent">{genres[genre] ?? genre}</Badge></li>
+        {/each}
+        {#each tagLabels as tag (tag)}
+          <li><Badge>{tag}</Badge></li>
+        {/each}
+        {#if remaining}<li class="more">+{remaining}</li>{/if}
+      </ul>
+    {/if}
+    {#if expanded}
       <time datetime={project.createdAt.toISOString()}>
-        {t("projects.row.created", { when: timeAgo(project.createdAt, now, i18n.language) })}
+        {t("projects.row.created", {
+          when: project.createdAt.toLocaleDateString(i18n.language, { dateStyle: "long" }),
+        })}
       </time>
-    </span>
-    <Flag locale={project.language} label={localeNames[project.language]} />
-  </p>
+    {/if}
+  </div>
+
+  <div class="facts">
+    <time class={{ latest }} datetime={project.editedAt.toISOString()}>
+      {#if latest}
+        <Bookmark size="var(--icon-size-sm)" fill="currentColor" aria-label={t("projects.row.latest")} role="img" />
+      {/if}
+      {t("projects.row.edited", { when: timeAgo(project.editedAt, now, i18n.language) })}
+    </time>
+    <LanguageName locale={project.language} name={localeNames[project.language]} />
+  </div>
 </article>
 
 <style>
-  .project {
+  article {
+    --art-width: clamp(var(--size-24), 24cqi, var(--layout-sidebar-min));
+    --art-height: clamp(var(--size-12), 10cqi, var(--size-20));
+
+    display: grid;
+    position: relative;
+    grid-template-columns: var(--art-width) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "art heading toggle"
+      "details details details"
+      "facts facts facts";
+    column-gap: var(--space-4);
+    align-items: center;
+    transition: background-color var(--motion-state);
+    padding: var(--space-4);
+  }
+
+  .art {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    grid-area: art;
+    justify-content: center;
+    align-items: center;
+    block-size: var(--art-height);
   }
 
-  h2,
-  p,
-  ul {
-    margin: 0;
-  }
-
-  .title {
-    font: var(--text-title-sm);
-  }
-
-  /* The narrative engine caps a title to fit these three lines at every width. */
-  .title-text {
-    display: -webkit-box;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-
-  /* A logo has its own proportions, drawn at a fixed height unless the row is narrower than it. */
-  .title img {
-    display: block;
-    border-radius: var(--radius-md);
-    max-inline-size: 100%;
-    block-size: var(--size-12);
+  /* Keep the image, including transparent edges, clear of the fallback's tile. */
+  .art img {
+    inline-size: 100%;
+    block-size: 100%;
     object-fit: contain;
-    object-position: left;
   }
 
-  /* As the title, the premise stops at its last line, six of them, a phone's five, and ends on an ellipsis. */
-  .premise {
-    display: -webkit-box;
-    overflow: hidden;
+  .placeholder {
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-selected);
+    inline-size: var(--art-height);
+    block-size: var(--art-height);
+    color: var(--color-text-accent);
+  }
+
+  .heading {
+    display: grid;
+    grid-area: heading;
+    min-inline-size: 0;
+  }
+
+  /* One native button reaches the entire preview. Bring opened text above its target for selection. */
+  .toggle {
+    display: grid;
+    grid-area: toggle;
+    place-items: center;
+    cursor: pointer;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    scroll-margin-block: calc(var(--size-24) + var(--control-height-lg));
     color: var(--color-text-secondary);
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
   }
 
-  /* Badges sit apart as tags side by side. */
-  .labels {
+  .toggle::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  .toggle:focus-visible {
+    outline: none;
+  }
+
+  .toggle:focus-visible::after {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: calc(-1 * var(--focus-ring-offset));
+    border-radius: var(--radius-xl);
+  }
+
+  .chevron {
+    display: grid;
+    transition: transform var(--motion-state);
+  }
+
+  .expanded .chevron {
+    transform: rotate(180deg);
+  }
+
+  @media (hover: hover) {
+    article:has(.toggle:hover) {
+      background: var(--color-action-subtle-hover);
+    }
+    .toggle:hover {
+      color: var(--color-text-accent);
+    }
+  }
+
+  article:has(.toggle:active) {
+    background: var(--color-action-subtle-active);
+  }
+
+  .expanded {
+    background: var(--color-action-neutral-active);
+  }
+
+  .expanded .toggle {
+    color: var(--color-text-accent);
+  }
+
+  .details {
+    display: grid;
+    grid-area: details;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .details:has(> *) {
+    padding-block-start: var(--space-3);
+  }
+
+  /* A positioned badge must not intercept the preview button. */
+  article:not(.expanded) .details {
+    pointer-events: none;
+  }
+
+  .expanded .details {
+    position: relative;
+  }
+
+  p {
+    margin: 0;
+    max-inline-size: var(--layout-readable-measure-long);
+    color: var(--color-text-secondary);
+    font: var(--text-body-sm);
+    white-space: pre-line;
+  }
+
+  article:not(.expanded) p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .facts,
+  .labels,
+  .latest {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .labels {
     gap: var(--space-1-5);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* The dates at the start of the row's last line, and the language at its end. */
-  .facts {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-3);
-    padding-block-start: var(--space-1);
+  .labels li {
+    min-inline-size: 0;
+  }
+
+  .facts,
+  .more,
+  time {
     color: var(--color-text-muted);
     font: var(--text-meta);
   }
 
-  .dates {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-3);
+  .facts {
+    grid-area: facts;
+    justify-content: space-between;
+    padding-block-start: var(--space-3);
   }
 
-  /* A phone stacks the dates to leave the row more room. */
-  @container projects (max-width: 34rem) {
-    .premise {
-      -webkit-line-clamp: 5;
-      line-clamp: 5;
+  .latest {
+    gap: var(--space-1);
+    color: var(--color-feedback-highlight-text);
+  }
+
+  @container projects (min-width: 44rem) {
+    article {
+      grid-template-rows: auto 1fr;
+
+      grid-template-columns: var(--art-width) minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "art heading facts toggle"
+        "art details facts toggle";
+      column-gap: var(--space-6);
+      align-items: start;
+      padding: var(--space-6);
     }
 
-    .dates {
+    article:not(:has(.details > *)) .heading {
+      grid-row: 1 / -1;
+      align-self: center;
+    }
+
+    .details:has(> *) {
+      padding-block-start: var(--space-1);
+    }
+
+    .facts,
+    .toggle {
+      min-block-size: var(--art-height);
+    }
+
+    .facts {
       flex-direction: column;
+      justify-content: center;
+      align-items: flex-end;
+      padding-block-start: 0;
     }
   }
 </style>

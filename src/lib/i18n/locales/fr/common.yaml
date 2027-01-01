@@ -10,52 +10,56 @@ privacy:
   noTelemetry: Nous ne collectons ni métriques ni journaux sur cet appareil.
   title: Confidentialité
 projects:
-  columns:
-    label: Colonnes
-    one: Une colonne
-    three: Trois colonnes
-    two: Deux colonnes
   count_one: "{{count}} projet"
   count_many: ""
   count_other: "{{count}} projets"
   dialog:
     cancel: Annuler
+    checkFields: Vérifiez ces champs
+    close: Fermer
     create: Créer le projet
     createTitle: Nouveau projet
     feedback:
+      checkProjects: Vérifiez vos projets dans un autre onglet avant de réessayer.
       notFound: Ce projet n’existe plus. Fermez cette fenêtre pour voir vos projets.
-      projectsFull: Vous avez déjà 100 projets, le maximum pour un compte.
-      serviceUnavailable: Nous n’avons pas pu enregistrer votre projet. Veuillez réessayer dans quelques minutes.
-      tooManyAttempts: Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer.
+      projectsFull: Vous avez atteint la limite de 100 projets. Fermez cette fenêtre pour retrouver vos projets.
+      serviceUnavailable: Gardez cette fenêtre ouverte et réessayez dans quelques minutes.
+      tooManyAttempts: Trop de tentatives. Patientez quelques minutes et réessayez.
     genres: Genres
     genresHint: Jusqu’à 10.
     genresSearch: Rechercher
-    genresTooMany: Un projet porte au plus 10 genres.
+    genresTooMany: Choisissez 10 genres au maximum.
     language: Langue
-    languageHint: "Votre langue principale, utilisée par le moteur en coulisses (remarque: elle est distincte de la langue de l’application dans les paramètres de votre compte et ne change pas l’interface)."
+    languageHint: La langue de votre récit. La langue de l’interface reste la même.
     languageRequired: Choisissez la langue dans laquelle vous écrivez.
     logo:
-      hint: Affiché à la place du titre du projet.
+      hint: Affiché à côté du titre. Privilégiez un logo clair au format paysage sur fond transparent.
       label: Logo
+    logoPending: Projet enregistré. Le logo reste à vérifier.
     premise: Prémisse
-    premiseHint: "Ce que raconte votre histoire, en quelques phrases: qui elle suit, ce que ses personnages veulent et ce qui se dresse sur leur chemin."
-    premiseTooLong: Une prémisse contient au plus 20 000 caractères.
+    premiseHint: Que veut votre personnage et qu’est-ce qui l’en empêche ?
+    premiseTooLong: Limitez la prémisse à 20 000 caractères.
     refusals:
-      format: Agora n’a pas pu lire cette image. Essayez une autre image.
-      tooLarge: Cette image est trop lourde. Choisissez une image plus simple.
-      unreadable: Ce fichier ne peut pas être ouvert comme une image. Choisissez-en un autre.
+      dimensions: Choisissez un logo de dimensions plus petites ou retirez-le.
+      format: Choisissez une autre image pour le logo ou retirez-le.
+      tooLarge: Choisissez un logo plus léger ou retirez-le.
+      unreadable: Choisissez une image que votre navigateur peut ouvrir.
+    saveFailed: Nous n’avons pas pu enregistrer vos modifications
     saving: Enregistrement…
     tags: Étiquettes
     tagsHint: Étiquettes séparées par des espaces. Jusqu’à 10, de 24 caractères chacune.
-    tagsTooLong: Une étiquette contient au plus 24 caractères.
-    tagsTooMany: Un projet porte au plus 10 étiquettes.
+    tagsTooLong: Limitez chaque étiquette à 24 caractères.
+    tagsTooMany: Gardez 10 étiquettes au maximum.
     title: Titre
     titleRequired: Donnez un titre au projet.
-    titleTooLong: Un titre contient au plus 80 caractères.
+    titleTooLong: Limitez le titre à 80 caractères.
+    unconfirmed: Enregistrement non confirmé
+    update: Enregistrer les modifications
+    updateTitle: Finaliser le projet
   empty:
-    action: Commencer à créer
-    description: Façonnez votre histoire, pas à pas. Les idées trop vastes pour tenir dans votre tête trouvent ici leur place, et votre plus folle ambition devient un manuscrit.
-    title: Un foyer pour vos histoires…
+    action: Créer un premier projet
+    description: Commencez par un titre provisoire. Ajoutez une prémisse, des genres ou des étiquettes à votre rythme.
+    title: Votre première histoire
   genreFamilies:
     adventure: Aventure
     audience: Public
@@ -216,7 +220,7 @@ projects:
     zombies: Zombies
   loading: Chargement de vos projets
   loadingMore: Chargement des projets suivants
-  new: Créer
+  new: Créer un projet
   noScript:
     description: Activez JavaScript dans votre navigateur, puis rechargez cette page.
     title: Vos projets nécessitent JavaScript
@@ -224,24 +228,28 @@ projects:
   results_many: ""
   results_other: "{{count}} résultats"
   row:
-    created: Créé {{when}}
+    created: Créé le {{when}}
+    details: Détails de {{title}}
     edited: Modifié {{when}}
+    latest: Dernier projet modifié
   search:
+    clear: Effacer la recherche
     label: Rechercher un projet
     noMatch: Aucun projet ne correspond à votre recherche
-    placeholder: Rechercher
+    placeholder: Titre, prémisse, genre ou étiquette
   sort:
-    ascending: Ordre croissant
     by: Trier par
-    createdAt: Date de création
-    descending: Ordre décroissant
-    editedAt: Dernière modification
-    title: Titre
+    newest: Projets récents
+    oldEdits: Premiers modifiés
+    oldest: Projets anciens
+    recentEdits: Derniers modifiés
+    titleAZ: Titre de A à Z
+    titleZA: Titre de Z à A
   title: Projets
   unavailable:
-    description: Nous n’avons pas pu charger vos projets. Veuillez recharger cette page dans quelques minutes.
+    description: Rechargez la page dans quelques minutes pour réessayer.
     rateLimited: Trop de requêtes. Veuillez patienter quelques minutes, puis recharger cette page.
-    title: Vos projets sont indisponibles
+    title: Nous n’avons pas pu charger vos projets
 shell:
   brand: Studio
   closeNavigation: Fermer la navigation

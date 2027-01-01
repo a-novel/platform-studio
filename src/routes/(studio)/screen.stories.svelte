@@ -3,6 +3,8 @@
 
   import type { ShellViewModel } from "./controller.svelte";
   import { portraitPicture } from "./picture.fixture";
+  import { fixedProjectsController, now, projects } from "./projects/projects.fixture";
+  import ProjectsScreen from "./projects/screen.svelte";
   import StoryHarness from "./story.svelte";
 
   import { reviewStoryGlobals } from "@a-novel-kit/uikit-storybook";
@@ -22,6 +24,7 @@
     ...anonymous,
     session: { status: "authenticated", accountKey: "fixture-account-key", displayName: "Maya Chen", initials: "MC" },
   };
+  const library = fixedProjectsController({ model: { status: "ready", now, projects } });
   const withPicture: ShellViewModel = {
     ...anonymous,
     // A profile with a username and a picture: the username names the account, the handle keeps the initials.
@@ -285,6 +288,23 @@
 
 <Story name="Authenticated" asChild play={verifyAuthenticatedActions}>
   <StoryHarness model={authenticated} />
+</Story>
+
+<Story name="Projects in Studio" exportName="ProjectsInStudio" asChild globals={reviewStoryGlobals.desktop}>
+  <StoryHarness model={authenticated}>
+    {#snippet page()}<ProjectsScreen controller={library} />{/snippet}
+  </StoryHarness>
+</Story>
+
+<Story
+  name="Projects in Studio, mobile"
+  exportName="ProjectsInStudioMobile"
+  asChild
+  globals={reviewStoryGlobals.mobile}
+>
+  <StoryHarness model={authenticated}>
+    {#snippet page()}<ProjectsScreen controller={library} />{/snippet}
+  </StoryHarness>
 </Story>
 
 <Story name="Privacy destination" asChild play={verifyPrivacyDestination}>

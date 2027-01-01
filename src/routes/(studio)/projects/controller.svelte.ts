@@ -1,9 +1,8 @@
 import type { StoredProject } from "#lib/client/projects/database.js";
 
-import type { ProjectColumns } from "./columns";
 import { LOGO_REMOVED_FIELD } from "./project-form";
 import { searchProjects, searchableProjects } from "./search";
-import { NATURAL_ORDER, type ProjectSort, type ProjectSortField, sortProjects } from "./sort";
+import { type ProjectSort, sortProjects } from "./sort";
 
 import {
   type ChipGroupController,
@@ -104,7 +103,7 @@ export interface ProjectEditor {
   /** The rule the logo broke, shown on its field until another is chosen. */
   logoRefusal: LogoRefusal | null;
   saving: boolean;
-  /** The last save's failure, shown until the next save. */
+  /** The last failure, cleared on retry or when the refused logo changes. */
   failure: Exclude<SaveResult, { status: "saved" }> | null;
 }
 
@@ -115,15 +114,15 @@ export interface ProjectsControllerState {
   editor: ProjectEditor | null;
   /** Loads the page again, after an outage. */
   retryHref: string;
-  /** The columns the writer chose, which a page too narrow for them reduces. */
-  columns: ProjectColumns;
   /** What the writer searches for, as they typed it. */
   query: string;
   sort: ProjectSort;
   /** How many projects match the query: all of them while it holds no word. */
   matched: number;
-  /** The pages of the projects that match, sorted, each laid out on its own; empty until the model is ready. */
-  pages: ProjectRow[][];
+  /** Matches in reading order, up to the current page. */
+  visible: ProjectRow[];
+  /** Projects open for reading. Opening another keeps the rows above it in place. */
+  expandedIDs: readonly string[];
   /** Whether projects remain past the pages shown. */
   more: boolean;
 }
@@ -139,16 +138,14 @@ export interface ProjectsController {
   readonly genreChips: ChipGroupController;
   /** Collects the project's tags in the dialog. */
   readonly tagInput: TagInputController;
-  /** Picks the field the projects sort by, in its natural order. */
-  readonly sortField: SelectController<ProjectSortField>;
+  /** Chooses both the sort field and its direction. */
+  readonly sortSelect: SelectController<ProjectSort>;
   /** Shows the next page of projects, when one remains. */
   loadMore(): void;
-  /** Lays the projects out in this many columns. */
-  setColumns(columns: ProjectColumns): void;
   /** Shows the projects that match the query, from the first page. */
   search(query: string): void;
-  /** Reverses the order of the sort, from the first page. */
-  flipOrder(): void;
+  /** Expands one project in place, or closes its details. */
+  toggleDetails(id: string): void;
   /** Opens the dialog on a new project. */
   create(): void;
   /** Reads a chosen file as the project's logo, or marks it unreadable. */
@@ -170,10 +167,6 @@ export interface ProjectsControllerOptions {
   /** The genres' names in the interface's language, by the value a project stores, as a search reads them. */
   genres: Readonly<Record<string, string>>;
   retryHref: string;
-  /** The columns the writer last chose. */
-  initialColumns: ProjectColumns;
-  /** Keeps the columns the writer chooses for the next visit. */
-  onColumnsChange?: (columns: ProjectColumns) => void;
   /** The query the address holds. */
   getQuery: () => string;
   /** Shows the query the writer types in the address. */
@@ -208,8 +201,6 @@ export function createProjectsController({
   language,
   genres,
   retryHref,
-  initialColumns,
-  onColumnsChange,
   getQuery,
   onSearch,
   initialSort,
@@ -219,7 +210,7 @@ export function createProjectsController({
   previews = browserPreviews,
 }: ProjectsControllerOptions): ProjectsController {
   let editor = $state.raw<ProjectEditor | null>(null);
-  let columns = $state(initialColumns);
+  let expandedIDs = $state.raw<string[]>([]);
   // Counts the dialog's openings and the files chosen, so a late answer to an earlier one changes nothing.
   let opening = 0;
   let choice = 0;
@@ -240,42 +231,33 @@ export function createProjectsController({
     return searchableProjects(model.status === "ready" ? model.projects : [], genres);
   });
   const rows = $derived(sortProjects(searchProjects(searchable, query), sort, collator));
-  const pages = $derived(
-    Array.from({ length: Math.min(pageCount, Math.ceil(rows.length / PROJECTS_PAGE)) }, (_, index) =>
-      rows.slice(index * PROJECTS_PAGE, (index + 1) * PROJECTS_PAGE)
-    )
-  );
-  const more = $derived(rows.length > pageCount * PROJECTS_PAGE);
-
+  const visible = $derived(rows.slice(0, pageCount * PROJECTS_PAGE));
   const state = $derived<ProjectsControllerState>({
     model: getModel(),
     editor,
     retryHref,
-    columns,
+    expandedIDs,
     query,
     sort,
     matched: rows.length,
-    pages,
-    more,
+    visible,
+    more: rows.length > visible.length,
   });
 
-  function setSort(next: ProjectSort) {
-    sort = next;
-    pageCount = 1;
-    onSortChange?.(next);
-  }
-
-  const sortFieldList = createOpenController();
-  const sortFieldState = $derived({ open: sortFieldList.state.open, value: sort.field });
-  const sortField: SelectController<ProjectSortField> = {
+  const sortList = createOpenController();
+  const sortState = $derived({ open: sortList.state.open, value: sort });
+  const sortSelect: SelectController<ProjectSort> = {
     get state() {
-      return sortFieldState;
+      return sortState;
     },
-    open: sortFieldList.open,
-    close: sortFieldList.close,
-    toggle: sortFieldList.toggle,
-    select: (field) => {
-      if (field && field !== sort.field) setSort({ field, order: NATURAL_ORDER[field] });
+    open: sortList.open,
+    close: sortList.close,
+    toggle: sortList.toggle,
+    select: (next) => {
+      if (!next || next === sort) return;
+      sort = next;
+      pageCount = 1;
+      onSortChange?.(next);
     },
   };
 
@@ -330,6 +312,7 @@ export function createProjectsController({
   async function chooseLogo(file: File) {
     if (!editor || editor.saving) return;
     const chosen = ++choice;
+    if (editor.failure?.status === "logo-refused") update({ failure: null });
     update({ readingLogo: true, logoRefusal: null });
 
     try {
@@ -363,28 +346,25 @@ export function createProjectsController({
     get tagInput() {
       return tagInput;
     },
-    sortField,
+    sortSelect,
     loadMore() {
-      if (more) pageCount += 1;
-    },
-    setColumns(next) {
-      columns = next;
-      onColumnsChange?.(next);
+      if (state.more) pageCount += 1;
     },
     search(next) {
       query = next;
       pageCount = 1;
       onSearch?.(next);
     },
-    flipOrder() {
-      setSort({ ...sort, order: sort.order === "ascending" ? "descending" : "ascending" });
+    toggleDetails(id) {
+      expandedIDs = expandedIDs.includes(id) ? expandedIDs.filter((open) => open !== id) : [...expandedIDs, id];
     },
     create: open,
     chooseLogo,
     removeLogo() {
       if (!editor || editor.saving) return;
       choice += 1;
-      // A logo a failed save already stored goes with the next save; one only chosen just goes.
+      if (editor.failure?.status === "logo-refused") update({ failure: null });
+      // A previously stored logo needs a removal request.
       setLogo(editor.savedID ? { status: "removed" } : { status: "empty" }, { readingLogo: false, logoRefusal: null });
     },
     async save(form) {

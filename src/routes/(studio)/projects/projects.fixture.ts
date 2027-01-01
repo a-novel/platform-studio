@@ -5,7 +5,7 @@ import type {
   ProjectsController,
   ProjectsControllerState,
 } from "./controller.svelte";
-import { DEFAULT_PROJECT_SORT, type ProjectSortField } from "./sort";
+import { DEFAULT_PROJECT_SORT, type ProjectSort } from "./sort";
 
 import type { SelectController } from "@a-novel-kit/uikit";
 import { Language } from "@a-novel/service-narrative-engine-rest";
@@ -25,11 +25,26 @@ export const lanternLogo = svg(
   <path d="M54 38 Q64 22 74 38" stroke="#f4e6c2" stroke-width="4" fill="none"/>`
 );
 
+/** A landscape logo on clear glass. The row supplies the only background. */
+export const harborLogo = svg(
+  480,
+  180,
+  `<g fill="none" stroke="#f4c26b" stroke-width="4" stroke-linecap="round">
+    <path d="M37 64V48a17 17 0 0 1 34 0v16M25 67h58M31 78l6 52h34l6-52M29 142h50"/>
+    <path d="M54 15V6M20 33l-9-9M88 33l9-9M11 92H3M105 92h-8"/>
+  </g>
+  <path fill="#f4c26b" d="M54 85q-22 35 0 35t0-35Z"/>
+  <g fill="#f4e6c2" font-family="Georgia, serif" text-anchor="middle">
+    <text x="298" y="77" font-size="67">Les Heures</text>
+    <text x="298" y="148" font-style="italic" font-size="84">claires</text>
+  </g>`
+);
+
 /** A wordmark wider than tall, as a writer would upload a logo. */
 export const wordmarkLogo = svg(
   512,
   128,
-  `<text x="0" y="96" font-family="Georgia, serif" font-size="96" fill="#f4e6c2">Salt &amp; Ash</text>`
+  `<text x="256" y="96" text-anchor="middle" font-family="Georgia, serif" font-size="96" fill="#f4e6c2">Salt &amp; Ash</text>`
 );
 
 /** When the stories' browser read the projects. */
@@ -47,7 +62,7 @@ export const harbor: ProjectRow = {
   tags: ["roman-maritime", "années-50"],
   createdAt: new Date(now.getTime() - 40 * day),
   editedAt: new Date(now.getTime() - 5 * 60_000),
-  logo: lanternLogo,
+  logo: harborLogo,
 };
 
 export const cartographer: ProjectRow = {
@@ -121,7 +136,7 @@ export const longest: ProjectRow = {
 };
 
 /** A logo chosen in the dialog, waiting for the project to save. */
-export const chosenLogo: LogoDraft = { status: "chosen", file: new File([], "lantern.png"), src: lanternLogo };
+export const chosenLogo: LogoDraft = { status: "chosen", file: new File([], "lantern.png"), src: harborLogo };
 
 /** The dialog opened on a new project. */
 export function newProjectEditor(change: Partial<ProjectEditor> = {}): ProjectEditor {
@@ -148,7 +163,7 @@ export function fixedProjectsController(
     genreQuery?: string;
     tags?: readonly string[];
     languageOpen?: boolean;
-    sortFieldOpen?: boolean;
+    sortSelectOpen?: boolean;
   } = {}
 ): ProjectsController {
   const languageSelect: SelectController<Language> = {
@@ -158,12 +173,12 @@ export function fixedProjectsController(
     toggle: () => spy("languageSelect.toggle"),
     select: (value) => spy("languageSelect.select", value),
   };
-  const sortField: SelectController<ProjectSortField> = {
-    state: { open: controls.sortFieldOpen ?? false, value: state.sort?.field ?? DEFAULT_PROJECT_SORT.field },
-    open: () => spy("sortField.open"),
-    close: () => spy("sortField.close"),
-    toggle: () => spy("sortField.toggle"),
-    select: (value) => spy("sortField.select", value),
+  const sortSelect: SelectController<ProjectSort> = {
+    state: { open: controls.sortSelectOpen ?? false, value: state.sort ?? DEFAULT_PROJECT_SORT },
+    open: () => spy("sortSelect.open"),
+    close: () => spy("sortSelect.close"),
+    toggle: () => spy("sortSelect.toggle"),
+    select: (value) => spy("sortSelect.select", value),
   };
   const projects = state.model?.status === "ready" ? state.model.projects : [];
 
@@ -172,11 +187,11 @@ export function fixedProjectsController(
       model: { status: "starting" },
       editor: null,
       retryHref: "/projects",
-      columns: 1,
+      expandedIDs: [],
       query: "",
       sort: DEFAULT_PROJECT_SORT,
       matched: projects.length,
-      pages: projects.length > 0 ? [projects] : [],
+      visible: projects,
       more: false,
       ...state,
     },
@@ -200,11 +215,10 @@ export function fixedProjectsController(
       add: (text) => (spy("tagInput.add", text), true),
       remove: (index) => spy("tagInput.remove", index),
     },
-    sortField,
+    sortSelect,
     loadMore: () => spy("loadMore"),
-    setColumns: (columns) => spy("setColumns", columns),
     search: (query) => spy("search", query),
-    flipOrder: () => spy("flipOrder"),
+    toggleDetails: (id) => spy("toggleDetails", id),
     create: () => spy("create"),
     chooseLogo: async (file) => spy("chooseLogo", file),
     removeLogo: () => spy("removeLogo"),

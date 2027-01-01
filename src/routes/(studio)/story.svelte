@@ -14,6 +14,8 @@
     downtime?: { start: Date; end: Date };
     /** Whether that downtime has started. */
     started?: boolean;
+    /** The complete screen to review with the real navigation and sticky bars. */
+    page?: Snippet;
     /** Content after the home page, such as filler to scroll past sticky elements. */
     children?: Snippet;
   }
@@ -26,7 +28,15 @@
   import { getI18nContext } from "@a-novel-kit/nodelib-i18n/svelte";
   import { fixedOpen } from "@a-novel-kit/uikit-storybook";
 
-  let { model, collectsTelemetry, accountLinks = true, downtime, started = true, children }: ShellStoryProps = $props();
+  let {
+    model,
+    collectsTelemetry,
+    accountLinks = true,
+    downtime,
+    started = true,
+    page,
+    children,
+  }: ShellStoryProps = $props();
   const { t } = getI18nContext();
 
   const controller: ShellController = {
@@ -57,8 +67,11 @@
 <!-- A fixed scenario: the logout form never leaves the story. -->
 <div class="story-frame" onsubmit={(event) => event.preventDefault()}>
   <Screen {controller}>
-    <!-- A page's heading, as every Studio page has one inside the shell. -->
-    <h1 class="page-heading">{t("shell.projects")}</h1>
+    {#if page}
+      {@render page()}
+    {:else}
+      <h1 class="page-heading">{t("shell.projects")}</h1>
+    {/if}
     {@render children?.()}
   </Screen>
 </div>

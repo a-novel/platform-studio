@@ -11,6 +11,7 @@ import {
   chosenLogo,
   fixedProjectsController,
   harbor,
+  lanternLogo,
   manyProjects,
   newProjectEditor,
   notebooks,
@@ -42,7 +43,6 @@ function projectsController(options: Partial<ProjectsControllerOptions> = {}) {
     language: "en",
     genres: {},
     retryHref: "/projects",
-    initialColumns: 1,
     getQuery: () => "",
     initialSort: DEFAULT_PROJECT_SORT,
     submit: vi.fn(),
@@ -50,12 +50,12 @@ function projectsController(options: Partial<ProjectsControllerOptions> = {}) {
   });
 }
 
-/** The names of the rows shown, in order: a row showing its logo has no title text to read. */
+/** The visible titles in reading order. */
 function rowNames(): (string | null)[] {
   return page
     .getByRole("article")
     .elements()
-    .map((row) => row.querySelector("img")?.alt ?? row.querySelector("h2")?.textContent ?? null);
+    .map((row) => row.querySelector("h2")?.textContent ?? null);
 }
 
 describe("projects screen", () => {
@@ -82,15 +82,15 @@ describe("projects screen", () => {
     const titles = page
       .getByRole("heading", { level: 2 })
       .elements()
-      .map((heading) => heading.querySelector("img")?.alt ?? heading.textContent);
+      .map((heading) => heading.textContent);
     expect(titles).toEqual(projects.map(({ title }) => title));
     await expect.element(page.getByText("Edited 5 minutes ago")).toBeVisible();
 
     const row = page.getByRole("article", { name: notebooks.title });
-    await expect.element(row.getByRole("img", { name: "Français" })).toBeVisible();
+    await expect.element(row.getByText("Français")).toBeVisible();
     await expect.element(row.getByText("Psychological")).toBeVisible();
     await expect.element(row.getByText("huis-clos")).toBeVisible();
-    await expect.element(row.getByRole("button")).not.toBeInTheDocument();
+    await expect.element(row.getByRole("button", { name: /edit/i })).not.toBeInTheDocument();
   });
 
   it("names a genre in the reader's language, while the project keeps its identifier", async () => {
@@ -114,10 +114,10 @@ describe("projects screen", () => {
 
   it("counts every project of the list, not only the page shown, and asks for the next page once the end comes near", async () => {
     const spy = vi.fn();
-    const controller = fixedProjectsController({ model: ready, pages: [projects.slice(0, 2)], more: true }, spy);
+    const controller = fixedProjectsController({ model: ready, visible: projects.slice(0, 2), more: true }, spy);
     render(ProjectsScreen, { controller }, withLocale());
 
-    await expect.element(page.getByText(`${projects.length} projects`)).toBeVisible();
+    await expect.element(page.getByText(String(projects.length), { exact: true })).toBeVisible();
     const loader = page.getByText("Loading more projects");
     await expect.element(loader).toBeInTheDocument();
     loader.element().scrollIntoView();
@@ -138,7 +138,7 @@ describe("projects screen", () => {
     await expect.element(page.getByText("Loading more projects")).not.toBeInTheDocument();
   });
 
-  it("searches as the writer types, counts the results, and flips the order from the header", async () => {
+  it("searches as the writer types, counts the results, and changes the order from the header", async () => {
     // A wide screen, where every project fits on the first page and the header holds the search and the sort.
     await page.viewport(1280, 800);
     onTestFinished(() => page.viewport(414, 896));
@@ -148,21 +148,49 @@ describe("projects screen", () => {
 
     await page.getByRole("searchbox", { name: "Search projects" }).fill("car");
     await expect.poll(rowNames).toEqual([cartographer.title, notebooks.title]);
-    await expect.element(page.getByText("2 results")).toBeVisible();
+    await expect.element(page.getByRole("status")).toHaveTextContent("2 results");
     expect(onSearch).toHaveBeenLastCalledWith("car");
 
     await page.getByRole("searchbox", { name: "Search projects" }).fill("");
-    await expect.element(page.getByText(`${projects.length} projects`)).toBeVisible();
-    await expect.element(page.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Last edited");
-    await page.getByRole("button", { name: "Descending order" }).click();
+    await expect.element(page.getByRole("status")).toHaveTextContent(`${projects.length} projects`);
+    await expect.element(page.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Recently edited");
+    await page.getByRole("combobox").click();
+    await page.getByRole("option", { name: "Oldest edits first" }).click();
     await expect.poll(rowNames).toEqual([notebooks.title, salt.title, cartographer.title, harbor.title]);
-    expect(onSortChange).toHaveBeenLastCalledWith({ field: "editedAt", order: "ascending" });
+    expect(onSortChange).toHaveBeenLastCalledWith("editedAt-ascending");
 
-    await page.getByRole("button", { name: "Ascending order" }).click();
+    await page.getByRole("combobox").click();
+    await page.getByRole("option", { name: "Recently edited" }).click();
     await expect.poll(rowNames).toEqual(projects.map(({ title }) => title));
   });
 
-  it("leads the header with the search, then the sort's field and its order", async () => {
+  it.each([320, 1366])("keeps the total beside the heading while the search reports matches at %ipx", async (width) => {
+    await page.viewport(width, 844);
+    onTestFinished(() => page.viewport(414, 896));
+    render(ProjectsScreen, { controller: projectsController() }, withLocale());
+
+    const title = page.getByRole("heading", { name: "Projects", level: 1 });
+    const total = page.getByText(String(projects.length), { exact: true });
+    const search = page.getByRole("searchbox");
+    const sort = page.getByRole("combobox");
+    await expect.element(total).toBeVisible();
+    const box = title.element().getBoundingClientRect();
+    const counter = total.element().getBoundingClientRect();
+    expect(counter.left).toBeGreaterThan(box.right);
+    expect(counter.top + counter.height / 2).toBeCloseTo(box.top + box.height / 2, 0);
+    const start = sort.element().getBoundingClientRect().left;
+    await search.fill("salt");
+    const field = search.element().closest("search")!;
+    expect(field).toHaveTextContent("1 result");
+    await expect.element(page.getByRole("status")).toHaveTextContent("1 result");
+    await expect.element(total).toBeVisible();
+    expect(sort.element().getBoundingClientRect().left).toBe(start);
+    await search.fill(" ");
+    expect(field).not.toHaveTextContent("1 result");
+    await expect.element(page.getByRole("status")).toHaveTextContent(`${projects.length} projects`);
+  });
+
+  it("leads the header with search, then sort and creation", async () => {
     await page.viewport(1280, 800);
     onTestFinished(() => page.viewport(414, 896));
     render(ProjectsScreen, { controller: projectsController() }, withLocale());
@@ -171,7 +199,7 @@ describe("projects screen", () => {
     await userEvent.tab();
     await expect.element(page.getByRole("combobox", { name: "Sort by" })).toHaveFocus();
     await userEvent.tab();
-    await expect.element(page.getByRole("button", { name: "Descending order" })).toHaveFocus();
+    await expect.element(page.getByRole("button", { name: "Create a project" })).toHaveFocus();
   });
 
   // A phone keeps the sort in the header, beside the title, as a wider screen does.
@@ -184,29 +212,25 @@ describe("projects screen", () => {
     render(ProjectsScreen, { controller: projectsController() }, withLocale());
 
     await page.getByRole("combobox", { name: "Sort by" }).click();
-    await page.getByRole("option", { name: "Title" }).click();
-    await expect.element(page.getByRole("option", { name: "Title" })).not.toBeInTheDocument();
-    await expect.element(page.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Title");
-    // A new field starts in its natural order, A to Z for the title.
-    await expect.element(page.getByRole("button", { name: "Ascending order" })).toBeVisible();
+    await page.getByRole("option", { name: "Title A to Z" }).click();
+    await expect.element(page.getByRole("option", { name: "Title A to Z" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("combobox", { name: "Sort by" })).toHaveTextContent("Title A to Z");
     await expect.poll(rowNames).toEqual([notebooks.title, harbor.title, salt.title, cartographer.title]);
   });
 
   it("names the sort's field and order in the reader's language, and asks the controller for each choice", async () => {
     const spy = vi.fn();
-    const sort = { field: "createdAt", order: "ascending" } as const;
+    const sort = "createdAt-ascending" as const;
     render(
       ProjectsScreen,
-      { controller: fixedProjectsController({ model: ready, sort }, spy, { sortFieldOpen: true }) },
+      { controller: fixedProjectsController({ model: ready, sort }, spy, { sortSelectOpen: true }) },
       withLocale("fr")
     );
 
-    await expect.element(page.getByRole("combobox", { name: "Trier par" })).toHaveTextContent("Date de création");
+    await expect.element(page.getByRole("combobox", { name: "Trier par" })).toHaveTextContent("Projets anciens");
 
-    await page.getByRole("option", { name: "Titre" }).click();
-    await page.getByRole("button", { name: "Ordre croissant" }).click();
-    expect(spy).toHaveBeenCalledWith("sortField.select", "title");
-    expect(spy).toHaveBeenCalledWith("flipOrder");
+    await page.getByRole("option", { name: "Titre de Z à A" }).click();
+    expect(spy).toHaveBeenCalledWith("sortSelect.select", "title-descending");
   });
 
   it("follows the query a navigation brings, and keeps the writer's own through a load that keeps the address", async () => {
@@ -231,22 +255,33 @@ describe("projects screen", () => {
   });
 
   it("says no project matches the search", async () => {
-    const controller = fixedProjectsController({ model: ready, query: "dragon", matched: 0, pages: [] });
+    const controller = fixedProjectsController({ model: ready, query: "dragon", matched: 0, visible: [] });
     render(ProjectsScreen, { controller }, withLocale());
 
     await expect.element(page.getByRole("heading", { name: "No project matches your search", level: 2 })).toBeVisible();
-    await expect.element(page.getByText("0 results")).toBeVisible();
+    await expect.element(page.getByRole("status")).toHaveTextContent("0 results");
     await expect.element(page.getByRole("article")).not.toBeInTheDocument();
+  });
+
+  it("clears an empty search and returns focus to the visible search field", async () => {
+    const onSearch = vi.fn();
+    const controller = projectsController({ getQuery: () => "dragon", onSearch });
+    render(ProjectsScreen, { controller }, withLocale());
+
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect.element(page.getByRole("searchbox")).toHaveFocus();
+    expect(onSearch).toHaveBeenCalledWith("");
+    await expect.poll(rowNames).toEqual(projects.map(({ title }) => title));
   });
 
   it("says the projects are loading while the browser reads them for the first time", async () => {
     render(ProjectsScreen, { controller: fixedProjectsController({ model: { status: "loading" } }) }, withLocale("fr"));
 
     await expect.element(page.getByRole("heading", { name: "Chargement de vos projets", level: 2 })).toBeVisible();
-    await expect.element(page.getByRole("button", { name: "Commencer à créer" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: "Créer un premier projet" })).not.toBeInTheDocument();
   });
 
-  it("keeps each card at the long readable measure, centered, on a wide screen", async () => {
+  it("centers the list at the same width as the header on a wide screen", async () => {
     await page.viewport(1920, 1080);
     onTestFinished(() => page.viewport(414, 896));
     render(ProjectsScreen, { controller: fixedProjectsController({ model: ready }) }, withLocale());
@@ -255,27 +290,147 @@ describe("projects screen", () => {
 
     const card = article.element().closest("li")!;
     const measure = card.parentElement!.appendChild(document.createElement("div"));
-    measure.style.inlineSize = "calc(var(--layout-readable-measure-long) + 2 * var(--space-4))";
+    measure.style.inlineSize = "var(--layout-container-md)";
     const expected = measure.getBoundingClientRect().width;
     measure.remove();
 
     const box = card.getBoundingClientRect();
     // An unknown token would leave both at the whole width, so the card must stay well under it.
-    expect(box.width).toBeLessThan(window.innerWidth / 2);
+    expect(box.width).toBeLessThan(window.innerWidth);
     expect(box.width).toBeCloseTo(expected, 0);
     expect(box.left).toBeCloseTo(window.innerWidth - box.right, 0);
   });
 
-  it("shows a logo in place of the title, and takes no room for one the project lacks", async () => {
+  it("keeps the title readable with or without a logo", async () => {
     render(ProjectsScreen, { controller: fixedProjectsController({ model: ready }) }, withLocale());
 
     const pictured = page.getByRole("article", { name: harbor.title });
-    await expect.element(pictured.getByRole("img", { name: harbor.title })).toHaveAttribute("src", harbor.logo);
-    await expect.element(pictured.getByText(harbor.title, { exact: true })).not.toBeInTheDocument();
+    await expect.element(pictured.getByText(harbor.title, { exact: true })).toBeVisible();
+    expect(pictured.element().querySelector("img")?.getAttribute("src")).toBe(harbor.logo);
 
     const plain = page.getByRole("article", { name: notebooks.title });
     await expect.element(plain.getByRole("heading", { level: 2 })).toHaveTextContent(notebooks.title);
     expect(plain.element().querySelector("img")).toBeNull();
+  });
+
+  it("gives landscape logos the full width and reserves the blue tile for missing artwork", async () => {
+    await page.viewport(1366, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    const square = { ...cartographer, logo: lanternLogo };
+    const broken = { ...notebooks, logo: "data:image/png;base64,AA==" };
+    const model = {
+      ...ready,
+      projects: [harbor, square, salt, broken, { ...cartographer, id: "missing", title: "No logo" }],
+    };
+    render(ProjectsScreen, { controller: fixedProjectsController({ model }) }, withLocale());
+
+    const rows = page.getByRole("article");
+    await expect.poll(() => rows.elements().length).toBe(5);
+    const art = rows.elements().map((row) => row.querySelector('[aria-hidden="true"]')!);
+    await expect.poll(() => art[3]?.querySelector("img")).toBeNull();
+    for (const slot of art.slice(0, 3)) {
+      const logo = slot.querySelector("img")!;
+      const box = logo.getBoundingClientRect();
+      expect(box.width).toBeGreaterThanOrEqual(2 * box.height);
+      expect(getComputedStyle(logo).objectFit).toBe("contain");
+      expect(getComputedStyle(slot).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    }
+    const fallback = art[4]!.querySelector("svg")!;
+    expect(art[3]!.querySelector("svg")?.innerHTML).toBe(fallback.innerHTML);
+    expect(getComputedStyle(fallback.parentElement!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    const starts = rows.elements().map((row) => row.querySelector("h2")!.getBoundingClientRect().left);
+    expect(new Set(starts).size).toBe(1);
+  });
+
+  it("makes each preview one target and leaves open text selectable", async () => {
+    await page.viewport(1280, 800);
+    onTestFinished(() => page.viewport(414, 896));
+    render(ProjectsScreen, { controller: projectsController() }, withLocale());
+    const row = page.getByRole("article", { name: harbor.title });
+    const details = row.getByRole("button");
+    await expect.element(details).toBeVisible();
+
+    function target(element: Element) {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2);
+    }
+
+    const premise = row.getByText(harbor.premise).element();
+    const logo = row.element().querySelector("img")!;
+    await expect.poll(() => logo.naturalWidth).toBeGreaterThan(0);
+    for (const element of [logo, row.getByRole("heading").element(), premise, row.getByText("Drama").element()]) {
+      expect(target(element)).toBe(details.element());
+    }
+
+    const top = premise.getBoundingClientRect().top;
+    await details.click();
+    await expect.element(details).toHaveAttribute("aria-expanded", "true");
+    expect(target(premise)).toBe(premise);
+    expect(premise.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    expect(row.element().querySelectorAll("img")).toHaveLength(1);
+    await page.getByRole("article", { name: salt.title }).getByRole("button").click();
+    await expect.element(details).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("opens a project’s details by keyboard and keeps its title visible on a phone", async () => {
+    await page.viewport(320, 740);
+    onTestFinished(() => page.viewport(414, 896));
+    render(ProjectsScreen, { controller: projectsController() }, withLocale());
+    const row = page.getByRole("article", { name: cartographer.title });
+    const details = row.getByRole("button", { name: `Details for ${cartographer.title}` });
+    await expect.element(details).toHaveAttribute("aria-expanded", "false");
+    const heading = row.getByRole("heading").element();
+    expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(details.element().getBoundingClientRect().left);
+    await details.click();
+    await expect.element(row.getByText(/^Created /)).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(details).toHaveAttribute("aria-expanded", "false");
+    await expect.element(row.getByText(/^Created /)).not.toBeInTheDocument();
+  });
+
+  it("returns focus to the invalid field from the save summary", async () => {
+    const controller = projectsController({
+      submit: async () => ({ status: "invalid", issues: [{ field: "title", code: "required" }] }),
+    });
+    render(ProjectsScreen, { controller }, withLocale());
+    await page.getByRole("button", { name: "Create a project" }).click();
+    await page.getByRole("button", { name: "Create project" }).click();
+    await expect.element(page.getByRole("alert")).toHaveFocus();
+    await page.getByRole("link", { name: "Give the project a title." }).click();
+    await expect.element(page.getByRole("textbox", { name: "Title" })).toHaveFocus();
+    await page.getByRole("button", { name: "Create project" }).click();
+    await expect.element(page.getByRole("alert")).toHaveFocus();
+  });
+
+  it("keeps the draft and asks the writer to check before repeating an unconfirmed save", async () => {
+    const controller = projectsController({ submit: vi.fn().mockRejectedValue(new Error("Offline")) });
+    render(ProjectsScreen, { controller }, withLocale());
+    await page.getByRole("button", { name: "Create a project" }).click();
+    const title = page.getByRole("textbox", { name: "Title" });
+    await title.fill(harbor.title);
+    await page.getByRole("button", { name: "Create project" }).click();
+    const alert = page.getByRole("alert");
+    await expect.element(alert).toHaveFocus();
+    await expect.element(alert.getByText("Check your projects in another tab before trying again.")).toBeVisible();
+    await expect.element(title).toHaveValue(harbor.title);
+  });
+
+  it("retries a failed logo on the saved project without offering to create it again", async () => {
+    const project = { ...harbor, updatedAt: now };
+    const submit = vi
+      .fn<ProjectsControllerOptions["submit"]>()
+      .mockResolvedValueOnce({ status: "failed", feedback: "serviceUnavailable", project })
+      .mockResolvedValueOnce({ status: "saved", project });
+    render(ProjectsScreen, { controller: projectsController({ submit }) }, withLocale());
+    await page.getByRole("button", { name: "Create a project" }).click();
+    await page.getByRole("textbox", { name: "Title" }).fill(harbor.title);
+    await page.getByRole("button", { name: "Create project" }).click();
+    await expect
+      .element(page.getByRole("alert", { name: "Project saved. The logo still needs attention." }))
+      .toHaveFocus();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    expect(submit.mock.calls[1]?.[0].get("id")).toBe(project.id);
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("starts the first project from the invitation", async () => {
@@ -283,7 +438,7 @@ describe("projects screen", () => {
     const empty: ProjectsModel = { status: "ready", now, projects: [] };
     render(ProjectsScreen, { controller: fixedProjectsController({ model: empty }, spy) }, withLocale("fr"));
 
-    await page.getByRole("button", { name: "Commencer à créer" }).click();
+    await page.getByRole("button", { name: "Créer un premier projet" }).click();
     expect(spy).toHaveBeenCalledExactlyOnceWith("create");
   });
 
@@ -335,13 +490,18 @@ describe("projects screen", () => {
     expect(spy).toHaveBeenCalledWith("removeLogo");
   });
 
-  it("shows why the save failed above the dialog's actions", async () => {
+  it("shows why the save failed in the dialog", async () => {
     const editor = newProjectEditor({ failure: { status: "failed", feedback: "projectsFull" } });
     render(ProjectsScreen, { controller: fixedProjectsController({ model: ready, editor }) }, withLocale());
 
     await expect
-      .element(page.getByRole("dialog").getByText("You already have 100 projects, the most an account can hold."))
+      .element(
+        page
+          .getByRole("dialog")
+          .getByText("You’ve reached the limit of 100 projects. Close this window to return to your projects.")
+      )
       .toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Create project" })).not.toBeInTheDocument();
   });
 
   it("closes the dialog on cancel, though the click still reaches the dialog once its project is gone", async () => {
