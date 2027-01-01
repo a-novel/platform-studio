@@ -74,6 +74,8 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   await dialog.getByRole("button", { name: "Create project", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expectRows(page, ["Salt", "Les Heures claires"]);
+  const counts = page.getByRole("status").filter({ hasText: "2 projects" });
+  await expect(counts).toBeInViewport();
   await screenshot(page, info, "projects");
 
   // The browser keeps the projects, and the next load shows them as the narrative engine holds them.
@@ -103,7 +105,9 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   await expect(page.getByRole("dialog", { name: "Studio", exact: true })).toBeHidden();
   await expect(search).toHaveValue("historical drama");
   await expectRows(page, ["Les Heures claires"]);
+  await expect(counts).toHaveText("2 projects · 1 result");
   await search.fill("");
+  await expect(counts).toHaveText("2 projects");
   await page.getByRole("combobox", { name: "Sort by", exact: true }).click();
   await page.getByRole("option", { name: "Title A to Z", exact: true }).click();
   await expectRows(page, ["Les Heures claires", "Salt"]);

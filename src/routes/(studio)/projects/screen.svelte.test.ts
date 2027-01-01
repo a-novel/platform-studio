@@ -117,7 +117,7 @@ describe("projects screen", () => {
     const controller = fixedProjectsController({ model: ready, visible: projects.slice(0, 2), more: true }, spy);
     render(ProjectsScreen, { controller }, withLocale());
 
-    await expect.element(page.getByText(String(projects.length), { exact: true })).toBeVisible();
+    await expect.element(page.getByText(`${projects.length} projects`, { exact: true })).toBeVisible();
     const loader = page.getByText("Loading more projects");
     await expect.element(loader).toBeInTheDocument();
     loader.element().scrollIntoView();
@@ -148,7 +148,7 @@ describe("projects screen", () => {
 
     await page.getByRole("searchbox", { name: "Search projects" }).fill("car");
     await expect.poll(rowNames).toEqual([cartographer.title, notebooks.title]);
-    await expect.element(page.getByRole("status")).toHaveTextContent("2 results");
+    await expect.element(page.getByRole("status")).toHaveTextContent("4 projects · 2 results");
     expect(onSearch).toHaveBeenLastCalledWith("car");
 
     await page.getByRole("searchbox", { name: "Search projects" }).fill("");
@@ -164,31 +164,31 @@ describe("projects screen", () => {
     await expect.poll(rowNames).toEqual(projects.map(({ title }) => title));
   });
 
-  it.each([320, 1366])("keeps the total beside the heading while the search reports matches at %ipx", async (width) => {
-    await page.viewport(width, 844);
-    onTestFinished(() => page.viewport(414, 896));
-    render(ProjectsScreen, { controller: projectsController() }, withLocale());
+  it.each([320, 1366])(
+    "keeps a large total and matches in the footer without resizing search at %ipx",
+    async (width) => {
+      await page.viewport(width, 844);
+      onTestFinished(() => page.viewport(414, 896));
+      const model = { ...ready, projects: [salt, ...manyProjects(99)] };
+      render(ProjectsScreen, { controller: projectsController({ getModel: () => model }) }, withLocale());
 
-    const title = page.getByRole("heading", { name: "Projects", level: 1 });
-    const total = page.getByText(String(projects.length), { exact: true });
-    const search = page.getByRole("searchbox");
-    const sort = page.getByRole("combobox");
-    await expect.element(total).toBeVisible();
-    const box = title.element().getBoundingClientRect();
-    const counter = total.element().getBoundingClientRect();
-    expect(counter.left).toBeGreaterThan(box.right);
-    expect(counter.top + counter.height / 2).toBeCloseTo(box.top + box.height / 2, 0);
-    const start = sort.element().getBoundingClientRect().left;
-    await search.fill("salt");
-    const field = search.element().closest("search")!;
-    expect(field).toHaveTextContent("1 result");
-    await expect.element(page.getByRole("status")).toHaveTextContent("1 result");
-    await expect.element(total).toBeVisible();
-    expect(sort.element().getBoundingClientRect().left).toBe(start);
-    await search.fill(" ");
-    expect(field).not.toHaveTextContent("1 result");
-    await expect.element(page.getByRole("status")).toHaveTextContent(`${projects.length} projects`);
-  });
+      const counts = page.getByRole("status").filter({ hasText: "100 projects" });
+      const search = page.getByRole("searchbox");
+      await expect.element(counts).toHaveTextContent("100 projects");
+      const footer = counts.element().getBoundingClientRect();
+      expect(footer.top).toBeGreaterThan(window.innerHeight / 2);
+      expect(footer.bottom).toBeLessThanOrEqual(window.innerHeight);
+      const fieldWidth = search.element().getBoundingClientRect().width;
+
+      await search.fill("salt");
+      await expect.element(counts).toHaveTextContent("100 projects · 1 result");
+      expect(counts.element().getBoundingClientRect().height).toBe(footer.height);
+      expect(search.element().getBoundingClientRect().width).toBe(fieldWidth);
+      await expect.element(search).toHaveFocus();
+      await search.fill(" ");
+      await expect.element(counts).toHaveTextContent("100 projects");
+    }
+  );
 
   it("leads the header with search, then sort and creation", async () => {
     await page.viewport(1280, 800);
@@ -259,7 +259,7 @@ describe("projects screen", () => {
     render(ProjectsScreen, { controller }, withLocale());
 
     await expect.element(page.getByRole("heading", { name: "No project matches your search", level: 2 })).toBeVisible();
-    await expect.element(page.getByRole("status")).toHaveTextContent("0 results");
+    await expect.element(page.getByRole("status")).toHaveTextContent("4 projects · 0 results");
     await expect.element(page.getByRole("article")).not.toBeInTheDocument();
   });
 

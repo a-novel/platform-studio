@@ -11,7 +11,6 @@ The writer's projects in reading order. A phone keeps search and creation within
   import { getI18nContext } from "@a-novel-kit/nodelib-i18n/svelte";
   import studioBanner from "@a-novel-kit/ui-images/files/banner/160h/studio-banner.png";
   import {
-    Badge,
     Button,
     Card,
     Container,
@@ -24,11 +23,10 @@ The writer's projects in reading order. A phone keeps search and creation within
     Spinner,
     StatusState,
     StickyBar,
-    VisuallyHidden,
     useMessages,
   } from "@a-novel-kit/uikit";
 
-  import { Plus, Search } from "@lucide/svelte";
+  import { LibraryBig, Plus, Search } from "@lucide/svelte";
 
   let { controller }: { controller: ProjectsController } = $props();
   const { t } = getI18nContext();
@@ -98,9 +96,6 @@ The writer's projects in reading order. A phone keeps search and creation within
       oninput={(event) => controller.search(event.currentTarget.value)}
     >
       {#snippet startAdornment()}<Search size="var(--icon-size-sm)" aria-hidden="true" />{/snippet}
-      {#snippet endAdornment()}
-        {#if results}<span class="matches" aria-hidden="true">{results}</span>{/if}
-      {/snippet}
     </Input>
   </search>
 {/snippet}
@@ -110,13 +105,7 @@ The writer's projects in reading order. A phone keeps search and creation within
     <StickyBar edge="start" bleed>
       <Container size="md" gutter={false}>
         <div class="header">
-          <div class="title">
-            <PageHeader title={t("projects.title")} />
-            <Badge aria-hidden="true">{listing.projects.length}</Badge>
-            <VisuallyHidden role="status"
-              >{results ?? t("projects.count", { count: listing.projects.length })}</VisuallyHidden
-            >
-          </div>
+          <PageHeader title={t("projects.title")} />
           <div class="finder">
             {@render searchField(t("projects.search.placeholder"))}
             <div class="sort">
@@ -166,16 +155,24 @@ The writer's projects in reading order. A phone keeps search and creation within
       </Container>
     {/if}
 
-    <div class="phone-bar">
-      <StickyBar edge="end" bleed>
+    <StickyBar edge="end" bleed>
+      <Container size="md" gutter={false}>
+        <div class="counts" role="status">
+          <LibraryBig size="var(--icon-size-sm)" aria-hidden="true" />
+          {t("projects.count", { count: listing.projects.length })}
+          {#if results}
+            <span aria-hidden="true">·</span>
+            <span class="matches">{results}</span>
+          {/if}
+        </div>
         <div class="phone-actions">
           {@render searchField(t("projects.search.label"))}
           <IconButton label={t("projects.new")} onclick={controller.create}>
             <Plus size="var(--icon-size-sm)" aria-hidden="true" />
           </IconButton>
         </div>
-      </StickyBar>
-    </div>
+      </Container>
+    </StickyBar>
   {:else}
     <Container size="md" gutter={false}><PageHeader title={t("projects.title")} /></Container>
 
@@ -244,12 +241,17 @@ The writer's projects in reading order. A phone keeps search and creation within
   }
 
   .header,
-  .title,
+  .counts,
   .finder,
   .phone-actions {
-    display: flex;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  .header,
+  .counts,
+  .finder {
+    display: flex;
   }
 
   .header {
@@ -258,11 +260,17 @@ The writer's projects in reading order. A phone keeps search and creation within
     gap: 0 var(--space-8);
   }
 
-  .matches {
-    color: var(--color-text-accent);
+  .counts {
+    gap: var(--space-2);
+    border-block-start: var(--border-width-thin) solid var(--color-border-divider);
+    padding-block: var(--space-2);
+    color: var(--color-text-muted);
     font: var(--text-meta);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  }
+
+  .matches {
+    color: var(--color-text-accent);
   }
 
   .finder {
@@ -296,12 +304,9 @@ The writer's projects in reading order. A phone keeps search and creation within
     border-block-start: var(--border-width-thin) solid var(--color-border-divider);
   }
 
-  .phone-bar {
-    display: none;
-  }
-
   .phone-actions {
-    padding-block: var(--space-3);
+    display: none;
+    padding-block-end: var(--space-3);
   }
 
   /* Measure the space left by the navigation rail. Keep all three header controls together. */
@@ -319,12 +324,12 @@ The writer's projects in reading order. A phone keeps search and creation within
       display: none;
     }
 
-    .phone-bar {
-      display: contents;
+    .phone-actions {
+      display: flex;
     }
 
     .library {
-      padding-block-end: var(--space-1);
+      padding-block-end: var(--space-3);
     }
   }
 </style>
