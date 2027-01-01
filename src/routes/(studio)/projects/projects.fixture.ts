@@ -112,11 +112,47 @@ export function manyProjects(count: number): ProjectRow[] {
   }));
 }
 
-/** The most a project can hold: the longest title, a premise past six lines, and every tag at its longest. */
+/** A portrait, an extra-wide wordmark, a missing logo and a typical landscape logo in one list. */
+export const logoShapes: ProjectRow[] = [
+  harbor,
+  {
+    ...cartographer,
+    logo: svg(
+      1024,
+      64,
+      `<text x="512" y="46" text-anchor="middle" fill="#ecdcbd" font-family="Georgia, serif" font-size="39" letter-spacing="2">THE CARTOGRAPHER OF UNMAPPED AFTERNOONS</text>`
+    ),
+  },
+  { ...salt, logo: undefined },
+  {
+    ...notebooks,
+    logo: svg(
+      32,
+      128,
+      `<rect x="1" y="1" width="30" height="126" rx="3" fill="#273c53" stroke="#eec58a" stroke-width="2"/>
+      <path d="M5 10h22M5 16h22M5 112h22M5 118h22" stroke="#eec58a" stroke-width="2"/>
+      <text x="16" y="71" text-anchor="middle" fill="#ffdfaa" font-family="Georgia, serif" font-size="20">VI</text>`
+    ),
+  },
+];
+
+/** Fifty station reports fill the 20,000-character premise, including the paragraph breaks. */
+const reports = Array.from({ length: 50 }, (_, index) => {
+  const station = String(index + 1).padStart(2, "0");
+  const ending = index === 49 ? "At dusk the lamp burns again." : "The foghorn calls her home.";
+  return `Station ${station}. At dawn the tide turns and the lighthouse goes dark. When the fog clears, the whole headland has vanished. Its keeper still sends a weather report every morning. A retired surveyor finds the tower on a map of her childhood village, two hundred miles from the sea. She packs her father’s logbooks and sets out to follow a coastline that nobody else remembers. ${ending}`;
+});
+
+/** A project at the title, premise, genre and tag limits, with the widest and tallest Studio upload. */
 export const longest: ProjectRow = {
   id: "019a5f2e-0000-7000-8000-000000000005",
-  title: "A Treatise on the Slow Disappearance of Lighthouses Along the Northern Coastline".slice(0, 80),
-  premise: Array.from({ length: 14 }, (_, index) => `Sentence ${index + 1} of a premise that keeps going.`).join(" "),
+  title: "A Treatise on the Slow Disappearance of Lighthouses Along the Northern Coastline",
+  premise: reports.join("\n\n"),
+  logo: svg(
+    1024,
+    128,
+    `<text x="512" y="94" text-anchor="middle" fill="#f4e6c2" font-family="Georgia, serif" font-size="88" letter-spacing="4">NORTHERN COAST</text>`
+  ),
   language: Language.En,
   genres: [
     "postApocalyptic",
@@ -130,7 +166,18 @@ export const longest: ProjectRow = {
     "sliceOfLife",
     "historical",
   ],
-  tags: Array.from({ length: 10 }, (_, index) => `${index}-a-tag-at-its-full-size`),
+  tags: [
+    "coastal-weather-stations",
+    "unreliable-cartographers",
+    "abandoned-weather-towers",
+    "northern-coastal-legends",
+    "untranslated-field-notes",
+    "intergenerational-memory",
+    "lighthouse-keepers-diary",
+    "inherited-family-secrets",
+    "archives-and-manuscripts",
+    "forgotten-shipping-lanes",
+  ],
   createdAt: new Date(now.getTime() - 3 * day),
   editedAt: new Date(now.getTime() - 30 * 60_000),
 };

@@ -7,6 +7,7 @@
     chosenLogo,
     fixedProjectsController,
     harbor,
+    logoShapes,
     longest,
     manyProjects,
     newProjectEditor,
@@ -24,7 +25,7 @@
   import { expect, within } from "storybook/test";
 
   const ready: ProjectsModel = { status: "ready", now, projects };
-  const stress: ProjectsModel = { status: "ready", now, projects: [longest, ...projects] };
+  const stress: ProjectsModel = { status: "ready", now, projects: [harbor, longest, cartographer, salt, notebooks] };
   const empty: ProjectsModel = { status: "ready", now, projects: [] };
   const many = manyProjects(41);
   const firstPage: ProjectsModel = { status: "ready", now, projects: many };
@@ -74,6 +75,13 @@
   exportName="ProjectsMobile"
   args={{ controller: fixedProjectsController({ model: ready }) }}
   globals={reviewStoryGlobals.mobile}
+/>
+
+<Story
+  name="Logo proportions"
+  exportName="LogoProportions"
+  args={{ controller: fixedProjectsController({ model: { status: "ready", now, projects: logoShapes } }) }}
+  globals={reviewStoryGlobals.desktop}
 />
 
 <Story

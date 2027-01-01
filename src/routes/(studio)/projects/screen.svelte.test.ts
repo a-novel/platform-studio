@@ -12,6 +12,8 @@ import {
   fixedProjectsController,
   harbor,
   lanternLogo,
+  logoShapes,
+  longest,
   manyProjects,
   newProjectEditor,
   notebooks,
@@ -323,34 +325,66 @@ describe("projects screen", () => {
     expect(plain.element().querySelector("img")).toBeNull();
   });
 
-  it("gives landscape logos the full width and reserves the blue tile for missing artwork", async () => {
-    await page.viewport(1366, 800);
-    onTestFinished(() => page.viewport(414, 896));
-    const square = { ...cartographer, logo: lanternLogo };
-    const broken = { ...notebooks, logo: "data:image/png;base64,AA==" };
-    const model = {
-      ...ready,
-      projects: [harbor, square, salt, broken, { ...cartographer, id: "missing", title: "No logo" }],
-    };
-    render(ProjectsScreen, { controller: fixedProjectsController({ model }) }, withLocale());
+  it.each([640, 1366])(
+    "fits the whole logo and frees the column for absent or broken images at %ipx",
+    async (width) => {
+      await page.viewport(width, 1000);
+      onTestFinished(() => page.viewport(414, 896));
+      const square = { ...cartographer, id: "square", title: "Square", logo: lanternLogo };
+      const broken = { ...notebooks, id: "broken", title: "Broken", logo: "data:image/png;base64,AA==" };
+      const model = {
+        ...ready,
+        projects: [...logoShapes, square, broken],
+      };
+      render(ProjectsScreen, { controller: fixedProjectsController({ model }) }, withLocale());
 
-    const rows = page.getByRole("article");
-    await expect.poll(() => rows.elements().length).toBe(5);
-    const art = rows.elements().map((row) => row.querySelector('[aria-hidden="true"]')!);
-    await expect.poll(() => art[3]?.querySelector("img")).toBeNull();
-    for (const slot of art.slice(0, 3)) {
-      const logo = slot.querySelector("img")!;
-      const box = logo.getBoundingClientRect();
-      expect(box.width).toBeGreaterThanOrEqual(2 * box.height);
-      expect(getComputedStyle(logo).objectFit).toBe("contain");
-      expect(getComputedStyle(slot).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      const rows = page.getByRole("article");
+      await expect.poll(() => rows.elements().length).toBe(model.projects.length);
+      const first = rows.elements()[0]!;
+      const start = first.querySelector("img")!.getBoundingClientRect().left;
+      const title = first.querySelector("h2")!.getBoundingClientRect().left;
+      const right = first.querySelector("button")!.getBoundingClientRect().right;
+      expect(title).toBeGreaterThan(start);
+      for (const row of rows.elements()) {
+        const heading = row.querySelector("h2")!;
+        if (heading.textContent === salt.title || heading.textContent === broken.title) {
+          await expect.poll(() => row.querySelector("img")).toBeNull();
+          expect(heading.getBoundingClientRect().left).toBe(start);
+        } else {
+          const logo = row.querySelector("img")!;
+          await expect.poll(() => logo.naturalWidth).toBeGreaterThan(0);
+          const box = logo.getBoundingClientRect();
+          expect(box.width).toBeGreaterThanOrEqual(2 * box.height);
+          expect(getComputedStyle(logo).objectFit).toBe("contain");
+          expect(getComputedStyle(logo).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+          expect(heading.getBoundingClientRect().left).toBe(title);
+        }
+        expect(row.querySelector("button")!.getBoundingClientRect().right).toBe(right);
+      }
     }
-    const fallback = art[4]!.querySelector("svg")!;
-    expect(art[3]!.querySelector("svg")?.innerHTML).toBe(fallback.innerHTML);
-    expect(getComputedStyle(fallback.parentElement!).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-    const starts = rows.elements().map((row) => row.querySelector("h2")!.getBoundingClientRect().left);
-    expect(new Set(starts).size).toBe(1);
-  });
+  );
+
+  it.each([320, 1366])(
+    "keeps the full premise and every label readable at the project limits at %ipx",
+    async (width) => {
+      await page.viewport(width, 844);
+      onTestFinished(() => page.viewport(414, 896));
+      const model = { ...ready, projects: [harbor, longest, cartographer] };
+      render(
+        ProjectsScreen,
+        { controller: fixedProjectsController({ model, expandedIDs: [longest.id] }) },
+        withLocale()
+      );
+      const row = page.getByRole("article", { name: longest.title });
+      await expect.element(row.getByRole("heading")).toBeVisible();
+      expect(row.element().querySelector("p")!.textContent).toHaveLength(20_000);
+      expect(row.getByRole("listitem").elements()).toHaveLength(20);
+      expect(longest.title).toHaveLength(80);
+      for (const tag of longest.tags) expect(tag).toHaveLength(24);
+      expect(row.element().scrollWidth).toBe(row.element().clientWidth);
+      await expect.element(page.getByRole("article", { name: cartographer.title })).toBeVisible();
+    }
+  );
 
   it("makes each preview one target and leaves open text selectable", async () => {
     await page.viewport(1280, 800);
@@ -387,12 +421,11 @@ describe("projects screen", () => {
     onTestFinished(() => page.viewport(414, 896));
     render(ProjectsScreen, { controller: projectsController() }, withLocale());
     const row = page.getByRole("article", { name: harbor.title });
-    const fallback = page.getByRole("article", { name: cartographer.title });
+    const plain = page.getByRole("article", { name: cartographer.title });
     await expect.element(row.getByRole("heading")).toBeVisible();
     const heading = row.getByRole("heading").element().getBoundingClientRect();
     await expect.element(row.element().querySelector("img")).not.toBeVisible();
-    await expect.element(fallback.element().querySelector<HTMLElement>('[aria-hidden="true"]')).not.toBeVisible();
-    for (const item of [fallback.getByRole("heading"), row.getByText("Edited 5 minutes ago"), row.getByText("Drama")]) {
+    for (const item of [plain.getByRole("heading"), row.getByText("Edited 5 minutes ago"), row.getByText("Drama")]) {
       expect(item.element().getBoundingClientRect().left).toBeCloseTo(heading.left, 0);
     }
     await expect.element(row.getByText(harbor.premise)).not.toBeVisible();

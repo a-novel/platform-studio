@@ -11,7 +11,7 @@ A project preview. Expanding it reveals the full premise, every label and both d
   import { getI18nContext } from "@a-novel-kit/nodelib-i18n/svelte";
   import { Badge, LanguageName, PanelHeader } from "@a-novel-kit/uikit";
 
-  import { BookOpen, Bookmark, ChevronDown } from "@lucide/svelte";
+  import { Bookmark, ChevronDown } from "@lucide/svelte";
 
   let {
     project,
@@ -41,13 +41,9 @@ A project preview. Expanding it reveals the full premise, every label and both d
 </script>
 
 <article class={{ expanded }} aria-labelledby="{id}-title">
-  <div class="art" aria-hidden="true">
-    {#if logo}
-      <img src={logo} alt="" loading="lazy" decoding="async" onerror={() => (failedLogo = logo)} />
-    {:else}
-      <span class="placeholder"><BookOpen size="var(--size-8)" /></span>
-    {/if}
-  </div>
+  {#if logo}
+    <img class="art" src={logo} alt="" loading="lazy" decoding="async" onerror={() => (failedLogo = logo)} />
+  {/if}
 
   <div class="heading">
     <PanelHeader titleId="{id}-title">
@@ -130,26 +126,9 @@ A project preview. Expanding it reveals the full premise, every label and both d
   .art {
     display: none;
     grid-area: art;
-    justify-content: center;
-    align-items: center;
-    block-size: var(--art-height);
-  }
-
-  /* Keep the image, including transparent edges, clear of the fallback's tile. */
-  .art img {
     inline-size: 100%;
-    block-size: 100%;
-    object-fit: contain;
-  }
-
-  .placeholder {
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-lg);
-    background: var(--color-surface-selected);
-    inline-size: var(--art-height);
     block-size: var(--art-height);
-    color: var(--color-text-accent);
+    object-fit: contain;
   }
 
   .heading {
@@ -325,12 +304,12 @@ A project preview. Expanding it reveals the full premise, every label and both d
 
   @container projects (min-width: 36rem) {
     .art {
-      display: flex;
+      display: block;
     }
   }
 
   @container projects (36rem <= width < 44rem) {
-    article {
+    article:has(.art) {
       grid-template-columns: var(--art-width) minmax(0, 1fr) auto;
       grid-template-areas:
         "art heading toggle"
@@ -338,7 +317,7 @@ A project preview. Expanding it reveals the full premise, every label and both d
         "art details details";
     }
 
-    .expanded {
+    .expanded:has(.art) {
       grid-template-areas:
         "art heading toggle"
         "art facts toggle"
@@ -349,12 +328,19 @@ A project preview. Expanding it reveals the full premise, every label and both d
   @container projects (min-width: 44rem) {
     article {
       grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "heading facts toggle"
+        "details facts toggle";
+      column-gap: var(--space-6);
+      align-items: start;
+    }
+
+    article:has(.art) {
       grid-template-columns: var(--art-width) minmax(0, 1fr) auto auto;
       grid-template-areas:
         "art heading facts toggle"
         "art details facts toggle";
-      column-gap: var(--space-6);
-      align-items: start;
     }
 
     article:not(:has(.details > *)) .heading {
