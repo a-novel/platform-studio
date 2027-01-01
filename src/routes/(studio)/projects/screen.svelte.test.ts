@@ -201,6 +201,7 @@ describe("projects screen", () => {
       const search = page.getByRole("searchbox");
       await expect.element(counts).toHaveTextContent("100 projects");
       const footer = counts.element().getBoundingClientRect();
+      expect(getComputedStyle(counts.element()).borderBlockStartWidth).toBe("0px");
       expect(footer.top).toBeGreaterThan(window.innerHeight / 2);
       expect(footer.bottom).toBeLessThanOrEqual(window.innerHeight);
       const fieldWidth = search.element().getBoundingClientRect().width;
