@@ -42,6 +42,9 @@ const project: Project = {
   logoChecksum,
 };
 
+/** The project as its creation returns it, without a logo. Only version 1 of the engine's client reads the layers. */
+const created = { ...project, logoChecksum: undefined, layers: [] };
+
 /** The project as the save returns it, for the browser database to take. */
 const stored = {
   id: projectID,
@@ -132,7 +135,7 @@ describe("projects save action", () => {
   });
 
   it("creates a project, then sets the logo the dialog chose, and returns the project with its logo", async () => {
-    vi.mocked(projectCreate).mockResolvedValue({ ...project, logoChecksum: undefined, layers: [] });
+    vi.mocked(projectCreate).mockResolvedValue(created);
     vi.mocked(projectLogoUpdate).mockResolvedValue(project);
 
     await expect(actions.save(saveEvent({ ...fields, logo }))).resolves.toEqual({
@@ -211,7 +214,7 @@ describe("projects save action", () => {
     ["its size", new HttpError(422, "refused", { reason: "size" }), "tooLarge"],
     ["unreadable without a reason", new HttpError(422, "refused"), "format"],
   ] as const)("names a refused logo by %s, on the project the save created", async (_, error, refusal) => {
-    vi.mocked(projectCreate).mockResolvedValue({ ...project, logoChecksum: undefined, layers: [] });
+    vi.mocked(projectCreate).mockResolvedValue(created);
     vi.mocked(projectLogoUpdate).mockRejectedValue(error);
 
     await expect(actions.save(saveEvent({ ...fields, logo }))).resolves.toEqual({
@@ -221,7 +224,7 @@ describe("projects save action", () => {
   });
 
   it("keeps the created project when its logo meets an outage", async () => {
-    vi.mocked(projectCreate).mockResolvedValue({ ...project, logoChecksum: undefined, layers: [] });
+    vi.mocked(projectCreate).mockResolvedValue(created);
     vi.mocked(projectLogoUpdate).mockRejectedValue(new HttpError(503, "down"));
 
     await expect(actions.save(saveEvent({ ...fields, logo }))).resolves.toEqual({
