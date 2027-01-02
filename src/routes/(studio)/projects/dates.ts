@@ -1,28 +1,31 @@
-/** Each unit a time ago reads in, largest first, with its length in seconds. */
-const units: readonly [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 365 * 86_400],
-  ["month", 30 * 86_400],
-  ["week", 7 * 86_400],
-  ["day", 86_400],
-  ["hour", 3600],
-  ["minute", 60],
-];
+import type { i18n } from "i18next";
 
-// One formatter per supported locale, which every request shares.
-const formats = new Map<string, Intl.RelativeTimeFormat>();
+/** Use elapsed minutes for the first hour, a clock time for the rest of today and a date for earlier days. */
+export function projectTime(date: Date, now: Date, { language, t }: i18n): string {
+  const format = formatters(language);
+  if (date.toDateString() !== now.toDateString()) return format.date.format(date);
 
-/**
- * Says how long before `now` a moment was, in the largest unit that fits: "5 minutes ago", "yesterday".
- * The server and the browser count from the same `now`, so both render the same text.
- */
-export function timeAgo(date: Date, now: Date, locale: string): string {
-  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const minutes = Math.trunc((date.getTime() - now.getTime()) / 60_000);
+  if (!minutes) return format.relative.format(0, "second");
+  if (Math.abs(minutes) < 60) return format.relative.format(minutes, "minute");
+  return t("projects.row.today", { when: format.time.format(date) });
+}
+
+const formats = new Map<
+  string,
+  { date: Intl.DateTimeFormat; time: Intl.DateTimeFormat; relative: Intl.RelativeTimeFormat }
+>();
+
+/** Share the formatters across all the rows in a library. */
+function formatters(locale: string) {
   let format = formats.get(locale);
   if (!format) {
-    format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    format = {
+      date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }),
+      time: new Intl.DateTimeFormat(locale, { timeStyle: "short" }),
+      relative: new Intl.RelativeTimeFormat(locale, { numeric: "auto" }),
+    };
     formats.set(locale, format);
   }
-
-  const unit = units.find(([, length]) => Math.abs(seconds) >= length);
-  return unit ? format.format(Math.round(seconds / unit[1]), unit[0]) : format.format(0, "second");
+  return format;
 }

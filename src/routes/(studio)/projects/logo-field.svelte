@@ -10,12 +10,14 @@ that removes it.
   import { Field, FileInput, type FileInputController } from "@a-novel-kit/uikit";
 
   let {
+    controlId,
     error,
     draft,
     disabled,
     onchoose,
     onremove,
   }: {
+    controlId: string;
     /** Why the last logo was refused, shown until another is chosen. */
     error?: string;
     draft: LogoDraft;
@@ -42,7 +44,7 @@ that removes it.
   }
 </script>
 
-<Field label={t("projects.dialog.logo.label")} hint={t("projects.dialog.logo.hint")} {error}>
+<Field {controlId} label={t("projects.dialog.logo.label")} hint={t("projects.dialog.logo.hint")} {error}>
   {#snippet children(control)}
     <div class="logo">
       {#if chosen}<img class="preview" src={chosen.src} alt="" />{/if}
@@ -64,12 +66,11 @@ that removes it.
     gap: var(--space-2);
   }
 
-  /* The logo as a row draws it: at a row's logo height, in its own proportions. */
+  /* Keep the whole wordmark visible while choosing a file. */
   .preview {
     display: block;
-    border-radius: var(--radius-md);
-    max-inline-size: 100%;
-    block-size: var(--size-12);
+    inline-size: min(100%, var(--layout-sidebar-min));
+    block-size: var(--size-20);
     object-fit: contain;
     object-position: left;
   }

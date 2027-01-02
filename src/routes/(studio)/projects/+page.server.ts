@@ -4,7 +4,6 @@ import { requireAuthorization } from "#lib/server/auth/authorization.js";
 import { getNarrativeEngine } from "#lib/server/narrative-engine/context.js";
 
 import type { Actions, PageServerLoad } from "./$types";
-import { PROJECT_COLUMNS_COOKIE, parseProjectColumns } from "./columns";
 import type { LogoRefusal, SaveFeedback, SaveResult } from "./controller.svelte";
 import { readProjectForm } from "./project-form";
 import { PROJECT_SORT_COOKIE, parseProjectSort } from "./sort";
@@ -23,7 +22,7 @@ import {
 import { fail, isHttpError, isRedirect, redirect } from "@sveltejs/kit";
 
 /**
- * Reads the columns and the sort the writer chose. The browser lists the projects from its own database. A visitor
+ * Reads the sort the writer chose. The browser lists the projects from its own database. A visitor
  * without an account goes straight to the sign-in, and comes back here once signed in.
  */
 export const load: PageServerLoad = async (event) => {
@@ -31,7 +30,6 @@ export const load: PageServerLoad = async (event) => {
   if (session.status === "anonymous") redirect(307, signInHref(event.url.pathname + event.url.search));
 
   return {
-    columns: parseProjectColumns(event.cookies.get(PROJECT_COLUMNS_COOKIE)),
     sort: parseProjectSort(event.cookies.get(PROJECT_SORT_COOKIE)),
   };
 };

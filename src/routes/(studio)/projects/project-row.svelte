@@ -1,157 +1,380 @@
 <!--
 @component
-One of the writer's projects, set in a card: its logo or else its title, its premise, its genres and tags, then
-discreetly when it was edited and created, and in what language.
+A project preview with the last edit and writing language. Expanding reveals the full text, both dates and every label.
 -->
 <script lang="ts">
   import { localeNames } from "#lib/i18n/config.js";
 
   import type { ProjectRow } from "./controller.svelte";
-  import { timeAgo } from "./dates";
+  import { projectTime } from "./dates";
 
   import { getI18nContext } from "@a-novel-kit/nodelib-i18n/svelte";
-  import { Badge, Flag } from "@a-novel-kit/uikit";
+  import { Badge, Flag, PanelHeader, VisuallyHidden } from "@a-novel-kit/uikit";
+
+  import { CalendarDays, ChevronDown, Clock } from "@lucide/svelte";
 
   let {
     project,
     now,
     genres,
+    expanded,
+    ontoggle,
   }: {
     project: ProjectRow;
     now: Date;
-    /** The names of the genres the dialog offers, by the value a project stores. */
     genres: Record<string, string>;
+    expanded: boolean;
+    ontoggle: () => void;
   } = $props();
   const i18n = getI18nContext();
   const { t } = i18n;
+  const id = $props.id();
+  let failedLogo = $state<string>();
+  const logo = $derived(project.logo !== failedLogo ? project.logo : undefined);
+  const genreLabels = $derived(expanded ? project.genres : project.genres.slice(0, 2));
+  const tagLabels = $derived(expanded ? project.tags : project.tags.slice(0, 2));
+  const labelCount = $derived(project.genres.length + project.tags.length);
+  const remaining = $derived(labelCount - genreLabels.length - tagLabels.length);
+  const edited = $derived(projectTime(project.editedAt, now, i18n));
+  const created = $derived(projectTime(project.createdAt, now, i18n));
 </script>
 
-<article class="project" aria-labelledby="project-{project.id}">
-  <h2 id="project-{project.id}" class="title">
-    {#if project.logo}
-      <img src={project.logo} height="64" alt={project.title} loading="lazy" decoding="async" />
-    {:else}
-      <span class="title-text">{project.title}</span>
-    {/if}
-  </h2>
-
-  {#if project.premise}
-    <p class="premise">{project.premise}</p>
+<article class={{ expanded }} aria-labelledby="{id}-title">
+  {#if logo}
+    <img class="art" src={logo} alt="" loading="lazy" decoding="async" onerror={() => (failedLogo = logo)} />
   {/if}
 
-  {#if project.genres.length > 0}
-    <ul class="labels">
-      {#each project.genres as genre (genre)}
-        <li><Badge tone="accent">{genres[genre] ?? genre}</Badge></li>
-      {/each}
-    </ul>
-  {/if}
+  <div class="heading">
+    <PanelHeader titleId="{id}-title">
+      {#snippet title()}<span class="title" lang={project.language} dir="auto">{project.title}</span>{/snippet}
+    </PanelHeader>
+  </div>
 
-  {#if project.tags.length > 0}
-    <ul class="labels">
-      {#each project.tags as tag (tag)}
-        <li><Badge tone="brand">{tag}</Badge></li>
-      {/each}
-    </ul>
-  {/if}
+  <button
+    type="button"
+    class="toggle"
+    aria-label={t("projects.row.details", { title: project.title })}
+    aria-expanded={expanded}
+    aria-controls="{id}-details"
+    onclick={ontoggle}
+  >
+    <span class="chevron"><ChevronDown size="var(--icon-size-sm)" aria-hidden="true" /></span>
+  </button>
 
-  <p class="facts">
-    <span class="dates">
-      <time datetime={project.editedAt.toISOString()}>
-        {t("projects.row.edited", { when: timeAgo(project.editedAt, now, i18n.language) })}
-      </time>
-      <time datetime={project.createdAt.toISOString()}>
-        {t("projects.row.created", { when: timeAgo(project.createdAt, now, i18n.language) })}
-      </time>
+  <div class="facts">
+    <time datetime={project.editedAt.toISOString()}>
+      <Clock size="var(--icon-size-sm)" aria-hidden="true" />
+      <VisuallyHidden>{t("projects.row.edited")}</VisuallyHidden>
+      {edited}
+    </time>
+    <time class="created" datetime={project.createdAt.toISOString()}>
+      <CalendarDays size="var(--icon-size-sm)" aria-hidden="true" />
+      <VisuallyHidden>{t("projects.row.created")}</VisuallyHidden>
+      {created}
+    </time>
+    <span class="language" lang={project.language}>
+      <Flag locale={project.language} label={localeNames[project.language]} />
     </span>
-    <Flag locale={project.language} label={localeNames[project.language]} />
-  </p>
+  </div>
+
+  <div id="{id}-details" class="details">
+    {#if project.premise}
+      <p lang={project.language} dir="auto">{project.premise}</p>
+    {/if}
+    {#if genreLabels.length || tagLabels.length}
+      <ul class="labels">
+        {#each genreLabels as genre (genre)}
+          <li><Badge tone="accent">{genres[genre] ?? genre}</Badge></li>
+        {/each}
+        {#each tagLabels as tag (tag)}
+          <li><Badge>{tag}</Badge></li>
+        {/each}
+        {#if remaining}<li class="more">+{remaining}</li>{/if}
+        {#if !expanded && labelCount > 2}<li class="more compact">+{labelCount - 2}</li>{/if}
+      </ul>
+    {/if}
+  </div>
 </article>
 
 <style>
-  .project {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+  article {
+    --art-width: clamp(var(--size-24), 24cqi, var(--layout-sidebar-min));
+    --art-height: clamp(var(--size-12), 10cqi, var(--size-20));
+
+    display: grid;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "heading toggle"
+      "facts facts"
+      "details details";
+    column-gap: var(--space-4);
+    align-items: center;
+    transition: background-color var(--motion-state);
+    padding: var(--space-6);
   }
 
-  h2,
-  p,
-  ul {
-    margin: 0;
-  }
-
-  .title {
-    font: var(--text-title-sm);
-  }
-
-  /* The narrative engine caps a title to fit these three lines at every width. */
-  .title-text {
-    display: -webkit-box;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-
-  /* A logo has its own proportions, drawn at a fixed height unless the row is narrower than it. */
-  .title img {
-    display: block;
-    border-radius: var(--radius-md);
-    max-inline-size: 100%;
-    block-size: var(--size-12);
+  .art {
+    display: none;
+    grid-area: art;
+    inline-size: 100%;
+    block-size: var(--art-height);
     object-fit: contain;
-    object-position: left;
   }
 
-  /* As the title, the premise stops at its last line, six of them, a phone's five, and ends on an ellipsis. */
-  .premise {
-    display: -webkit-box;
-    overflow: hidden;
+  .heading {
+    display: grid;
+    grid-area: heading;
+    min-inline-size: 0;
+  }
+
+  /* One native button reaches the entire preview. Bring opened text above its target for selection. */
+  .toggle {
+    display: grid;
+    grid-area: toggle;
+    place-items: center;
+    cursor: pointer;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    scroll-margin-block: calc(var(--size-24) + var(--control-height-lg));
     color: var(--color-text-secondary);
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
   }
 
-  /* Badges sit apart as tags side by side. */
+  .toggle::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  .toggle:focus-visible {
+    outline: none;
+  }
+
+  .toggle:focus-visible::after {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: calc(-1 * var(--focus-ring-offset));
+    border-radius: var(--radius-xl);
+  }
+
+  .chevron {
+    display: grid;
+    transition: transform var(--motion-state);
+  }
+
+  .expanded .chevron {
+    transform: rotate(180deg);
+  }
+
+  @media (hover: hover) {
+    article:has(.toggle:hover) {
+      background: var(--color-action-subtle-hover);
+    }
+    .toggle:hover {
+      color: var(--color-text-accent);
+    }
+  }
+
+  article:has(.toggle:active) {
+    background: var(--color-action-subtle-active);
+  }
+
+  .expanded {
+    background: var(--color-action-neutral-active);
+  }
+
+  .expanded .toggle {
+    color: var(--color-text-accent);
+  }
+
+  .details {
+    display: grid;
+    grid-area: details;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .details:has(> *) {
+    padding-block-start: var(--space-2);
+  }
+
+  /* A positioned badge must not intercept the preview button. */
+  article:not(.expanded) .details {
+    pointer-events: none;
+  }
+
+  .expanded .details {
+    position: relative;
+  }
+
+  p {
+    margin: 0;
+    max-inline-size: var(--layout-readable-measure-long);
+    color: var(--color-text-secondary);
+    font: var(--text-body-sm);
+    white-space: pre-line;
+  }
+
+  article:not(.expanded) p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .labels {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-1-5);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* The dates at the start of the row's last line, and the language at its end. */
-  .facts {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-3);
-    padding-block-start: var(--space-1);
+  .labels li {
+    min-inline-size: 0;
+  }
+
+  .compact {
+    display: none;
+  }
+
+  .facts,
+  .more {
     color: var(--color-text-muted);
     font: var(--text-meta);
   }
 
-  .dates {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-3);
+  .facts {
+    display: grid;
+    grid-area: facts;
+    justify-items: start;
+    gap: var(--space-2) var(--space-3);
+    padding-block-start: var(--space-4);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* A phone stacks the dates to leave the row more room. */
-  @container projects (max-width: 34rem) {
-    .premise {
-      -webkit-line-clamp: 5;
-      line-clamp: 5;
+  .facts time {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Keep the same reading edge for every title, edit time and label. */
+  @container projects (width < 44rem) {
+    article:not(.expanded) .title {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
     }
 
-    .dates {
-      flex-direction: column;
+    article:not(.expanded) .details:not(:has(.labels)),
+    article:not(.expanded) p,
+    article:not(.expanded) .labels li:nth-child(n + 3):not(.compact) {
+      display: none;
+    }
+
+    .compact {
+      display: list-item;
+    }
+
+    .facts {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .language {
+      grid-row: 1 / 3;
+      grid-column: 2;
+      align-self: center;
+    }
+  }
+
+  /* Phone previews end with a single line. Keep both dates near the title above a long expanded premise. */
+  @container projects (width < 36rem) {
+    article:not(.expanded) {
+      grid-template-areas:
+        "heading toggle"
+        "details details"
+        "facts facts";
+    }
+
+    article:not(.expanded) .created {
+      display: none;
+    }
+
+    .language {
+      grid-row: 1;
+    }
+  }
+
+  @container projects (min-width: 36rem) {
+    .art {
+      display: block;
+    }
+  }
+
+  @container projects (36rem <= width < 44rem) {
+    article:has(.art) {
+      grid-template-columns: var(--art-width) minmax(0, 1fr) auto;
+      grid-template-areas:
+        "art heading toggle"
+        "art facts facts"
+        "art details details";
+    }
+
+    .expanded:has(.art) {
+      grid-template-areas:
+        "art heading toggle"
+        "art facts facts"
+        "details details details";
+    }
+  }
+
+  @container projects (min-width: 44rem) {
+    article {
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "heading facts toggle"
+        "details facts toggle";
+      column-gap: var(--space-8);
+      align-items: start;
+      padding: var(--space-8);
+    }
+
+    article:has(.art) {
+      grid-template-columns: var(--art-width) minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        "art heading facts toggle"
+        "art details facts toggle";
+    }
+
+    article:not(:has(.details > *)) .heading {
+      grid-row: 1 / -1;
+      align-self: center;
+    }
+
+    .facts,
+    .toggle {
+      min-block-size: var(--art-height);
+    }
+
+    .facts {
+      align-content: center;
+      justify-items: end;
+      padding-block-start: 0;
+    }
+
+    .facts time {
+      flex-direction: row-reverse;
+    }
+
+    .language {
+      margin-block-start: var(--space-2);
     }
   }
 </style>

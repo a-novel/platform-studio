@@ -67,7 +67,6 @@ function projectsController(options: Partial<ProjectsControllerOptions> = {}) {
     language: "en",
     genres: { mystery: "Mystery", psychological: "Psychological" },
     retryHref: "/projects",
-    initialColumns: 1,
     getQuery: () => "",
     initialSort: DEFAULT_PROJECT_SORT,
     submit,
@@ -84,25 +83,21 @@ describe("createProjectsController", () => {
   it("shows the projects a page at a time, until it shows them all", () => {
     const rows = manyProjects(2 * PROJECTS_PAGE + 5);
     const { controller } = projectsController({ getModel: () => ({ status: "ready", now, projects: rows }) });
-    expect(controller.state.pages).toEqual([rows.slice(0, PROJECTS_PAGE)]);
+    expect(controller.state.visible).toEqual(rows.slice(0, PROJECTS_PAGE));
     expect(controller.state.more).toBe(true);
 
     controller.loadMore();
     controller.loadMore();
     controller.loadMore();
 
-    expect(controller.state.pages).toEqual([
-      rows.slice(0, PROJECTS_PAGE),
-      rows.slice(PROJECTS_PAGE, 2 * PROJECTS_PAGE),
-      rows.slice(2 * PROJECTS_PAGE),
-    ]);
+    expect(controller.state.visible).toEqual(rows);
     expect(controller.state.more).toBe(false);
   });
 
   it("keeps the pages shown as the browser database changes, and shows none before it is read", () => {
     let model: ProjectsModel = { status: "loading" };
     const { controller } = projectsController({ getModel: () => model });
-    expect(controller.state.pages).toEqual([]);
+    expect(controller.state.visible).toEqual([]);
     expect(controller.state.more).toBe(false);
 
     model = { status: "ready", now, projects: manyProjects(PROJECTS_PAGE + 1) };
@@ -110,67 +105,59 @@ describe("createProjectsController", () => {
     const rows = manyProjects(PROJECTS_PAGE + 2);
     model = { status: "ready", now, projects: rows };
 
-    expect(controller.state.pages).toEqual([rows.slice(0, PROJECTS_PAGE), rows.slice(PROJECTS_PAGE)]);
+    expect(controller.state.visible).toEqual(rows);
   });
 
   it("shows the projects that match the query, from the address until the writer searches", () => {
     const onSearch = vi.fn();
     const { controller } = projectsController({ getQuery: () => "car", onSearch });
-    expect(controller.state).toMatchObject({ query: "car", matched: 2, pages: [[cartographer, notebooks]] });
+    expect(controller.state).toMatchObject({ query: "car", matched: 2, visible: [cartographer, notebooks] });
 
     controller.search("mystery");
-    expect(controller.state).toMatchObject({ query: "mystery", matched: 1, pages: [[cartographer]] });
+    expect(controller.state).toMatchObject({ query: "mystery", matched: 1, visible: [cartographer] });
     expect(onSearch).toHaveBeenCalledExactlyOnceWith("mystery");
 
     controller.search("dragon");
-    expect(controller.state).toMatchObject({ matched: 0, pages: [], more: false });
+    expect(controller.state).toMatchObject({ matched: 0, visible: [], more: false });
   });
 
   it("starts again from the first page on a new query or sort", () => {
     const rows = manyProjects(2 * PROJECTS_PAGE);
     const { controller } = projectsController({ getModel: () => ({ status: "ready", now, projects: rows }) });
 
-    for (const change of [() => controller.search("heures"), () => controller.flipOrder()]) {
+    for (const change of [() => controller.search("heures"), () => controller.sortSelect.select("title-ascending")]) {
       controller.loadMore();
-      expect(controller.state.pages).toHaveLength(2);
+      expect(controller.state.visible).toHaveLength(2 * PROJECTS_PAGE);
       change();
-      expect(controller.state.pages).toHaveLength(1);
+      expect(controller.state.visible).toHaveLength(PROJECTS_PAGE);
     }
   });
 
-  it("sorts by another field in its natural order, flips it, and keeps each sort the writer chooses", () => {
+  it("applies each complete order once and starts a new page in that order", () => {
     const onSortChange = vi.fn();
     const { controller } = projectsController({ onSortChange });
-    const titles = () => controller.state.pages.flat().map(({ title }) => title);
-    expect(controller.state.pages).toEqual([projects]);
+    expect(controller.state.visible).toEqual(projects);
 
-    controller.sortField.select("title");
-    expect(controller.state.sort).toEqual({ field: "title", order: "ascending" });
-    expect(controller.sortField.state.value).toBe("title");
-    expect(titles()).toEqual([notebooks.title, harbor.title, salt.title, cartographer.title]);
+    controller.sortSelect.select("title-ascending");
+    expect(controller.state.visible).toEqual([notebooks, harbor, salt, cartographer]);
 
-    controller.flipOrder();
-    expect(titles()).toEqual([cartographer.title, salt.title, harbor.title, notebooks.title]);
+    controller.sortSelect.select("title-descending");
+    expect(controller.state.visible).toEqual([cartographer, salt, harbor, notebooks]);
 
-    // Choosing the current field again keeps its order.
-    controller.sortField.select("title");
-    controller.sortField.select("createdAt");
-    expect(controller.state.pages).toEqual([[cartographer, harbor, notebooks, salt]]);
+    controller.sortSelect.select("title-descending");
+    controller.sortSelect.select("createdAt-descending");
+    expect(controller.state.visible).toEqual([cartographer, harbor, notebooks, salt]);
 
-    expect(onSortChange.mock.calls).toEqual([
-      [{ field: "title", order: "ascending" }],
-      [{ field: "title", order: "descending" }],
-      [{ field: "createdAt", order: "descending" }],
-    ]);
+    expect(onSortChange.mock.calls).toEqual([["title-ascending"], ["title-descending"], ["createdAt-descending"]]);
   });
 
   it("opens the sort field's list without changing the sort, and keeps the sort on an empty choice", () => {
     const { controller } = projectsController();
 
-    controller.sortField.open();
-    expect(controller.sortField.state).toEqual({ open: true, value: "editedAt" });
+    controller.sortSelect.open();
+    expect(controller.sortSelect.state).toEqual({ open: true, value: DEFAULT_PROJECT_SORT });
 
-    controller.sortField.select(undefined);
+    controller.sortSelect.select(undefined);
     expect(controller.state.sort).toEqual(DEFAULT_PROJECT_SORT);
   });
 
@@ -276,6 +263,7 @@ describe("createProjectsController", () => {
 
     // The next save updates that project, and removes a logo that save already stored.
     controller.removeLogo();
+    expect(controller.state.editor).toMatchObject({ savedID: saved.id, failure: null, logoRefusal: null });
     await controller.save(new FormData());
     expect(submit.mock.calls[1]?.[0].get("id")).toBe(saved.id);
     expect(submit.mock.calls[1]?.[0].get("logo-removed")).toBe("true");

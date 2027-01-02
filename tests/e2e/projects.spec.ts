@@ -8,7 +8,7 @@ import type { Locator, Page } from "playwright/test";
 
 const logo = fileURLToPath(new URL("pictures/logo.png", import.meta.url));
 
-/** Expects these rows in this order, by their names: a row showing its logo has no title text to read. */
+/** Expects these rows in this order, by their titles. */
 async function expectRows(page: Page, names: string[]) {
   const rows = page.getByRole("article");
   await expect(rows).toHaveCount(names.length);
@@ -42,10 +42,10 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   isMobile,
 }, info) => {
   await signIn(page, account);
-  await expect(page.getByRole("heading", { name: "A home for your stories…" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your first story" })).toBeVisible();
 
   // The first project, with a logo.
-  await page.getByRole("button", { name: "Start crafting now", exact: true }).click();
+  await page.getByRole("button", { name: "Create your first project", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Les Heures claires");
   await dialog.getByRole("combobox", { name: "Language" }).click();
@@ -59,21 +59,36 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   await expect(dialog).toBeHidden();
 
   const harbor = page.getByRole("article", { name: "Les Heures claires" });
-  await expect(harbor.getByRole("img", { name: "Français", exact: true })).toBeVisible();
   await expect(harbor.getByText("Drama", { exact: true })).toBeVisible();
   await expect(harbor.getByText("Historical", { exact: true })).toBeVisible();
+  await expect(harbor.getByRole("img", { name: "Français" })).toBeVisible();
+  await expect(harbor.getByRole("time").filter({ hasText: "Edited" })).toBeVisible();
+  const created = harbor.getByRole("time").filter({ hasText: "Created" });
+  const image = harbor.locator("img");
+  await expect(image).toHaveCount(1);
+  if (isMobile) {
+    await expect(image).toBeHidden();
+    await expect(created).toBeHidden();
+    await expect(harbor.getByText("+2", { exact: true })).toBeVisible();
+    await harbor.getByRole("button").click();
+  } else {
+    await expect(image).toBeVisible();
+    await expect.poll(() => loaded(image)).toBe(true);
+  }
+  await expect(created).toBeVisible();
   await expect(harbor.getByText("roman-maritime", { exact: true })).toBeVisible();
   await expect(harbor.getByText("années-50", { exact: true })).toBeVisible();
-  await expect(harbor.locator("img")).toHaveCount(1);
-  for (const image of await harbor.locator("img").all()) await expect.poll(() => loaded(image)).toBe(true);
+  if (isMobile) await harbor.getByRole("button").click();
 
   // A second project, without pictures, goes first.
-  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("button", { name: "Create a project", exact: true }).click();
   dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Salt");
   await dialog.getByRole("button", { name: "Create project", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expectRows(page, ["Salt", "Les Heures claires"]);
+  const counts = page.getByRole("status").filter({ hasText: "2 projects" });
+  await expect(counts).toBeInViewport();
   await screenshot(page, info, "projects");
 
   // The browser keeps the projects, and the next load shows them as the narrative engine holds them.
@@ -103,9 +118,11 @@ test("a writer creates projects with a logo, genres and tags, and finds the last
   await expect(page.getByRole("dialog", { name: "Studio", exact: true })).toBeHidden();
   await expect(search).toHaveValue("historical drama");
   await expectRows(page, ["Les Heures claires"]);
+  await expect(counts).toHaveText("2 projects · 1 result");
   await search.fill("");
+  await expect(counts).toHaveText("2 projects");
   await page.getByRole("combobox", { name: "Sort by", exact: true }).click();
-  await page.getByRole("option", { name: "Title", exact: true }).click();
+  await page.getByRole("option", { name: "Title A to Z", exact: true }).click();
   await expectRows(page, ["Les Heures claires", "Salt"]);
 
   // A load keeps the sort.
@@ -122,15 +139,16 @@ test("a project saved in one tab shows at once in the others, and in another bro
   page,
   account,
   browser,
+  isMobile,
 }, info) => {
   await signIn(page, account);
-  const welcome = "A home for your stories…";
+  const welcome = "Your first story";
   await expect(page.getByRole("heading", { name: welcome })).toBeVisible();
   const tab = await page.context().newPage();
   await tab.goto(home);
   await expect(tab.getByRole("heading", { name: welcome })).toBeVisible();
 
-  await page.getByRole("button", { name: "Start crafting now", exact: true }).click();
+  await page.getByRole("button", { name: "Create your first project", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Salt");
   await dialog.getByLabel("Logo", { exact: true }).setInputFiles(logo);
@@ -144,7 +162,13 @@ test("a project saved in one tab shows at once in the others, and in another bro
   const other = await elsewhere.newPage();
   await signIn(other, account);
   await expectRows(other, ["Salt"]);
-  await expect.poll(() => loaded(other.getByRole("article", { name: "Salt" }).locator("img"))).toBe(true);
+  const syncedLogo = other.getByRole("article", { name: "Salt" }).locator("img");
+  if (isMobile) {
+    await expect(syncedLogo).toBeHidden();
+    await other.setViewportSize({ width: 1280, height: 800 });
+  }
+  await expect(syncedLogo).toBeVisible();
+  await expect.poll(() => loaded(syncedLogo)).toBe(true);
   await elsewhere.close();
 });
 

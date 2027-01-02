@@ -6,7 +6,6 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
 
-  import { saveProjectColumns } from "./columns";
   import { type SaveResult, createProjectsController } from "./controller.svelte";
   import { genreFamilies, genreNames } from "./genres";
   import { projectsModel } from "./rows";
@@ -35,8 +34,6 @@
     language: untrack(() => data.locale),
     genres: genreNames(genreFamilies(t)),
     retryHref: resolve("projects"),
-    initialColumns: untrack(() => data.columns),
-    onColumnsChange: saveProjectColumns,
     getQuery: () => readProjectsQuery(address.searchParams),
     onSearch: showQuery,
     initialSort: untrack(() => data.sort),

@@ -94,23 +94,21 @@ describe("projects page load", () => {
   });
 
   it.each(["authenticated", "error"] as const)(
-    "reads only the columns and the sort for a session %s, and leaves the projects to the browser",
+    "reads only the sort for a session %s, and leaves the projects to the browser",
     async (status) => {
       await expect(load(loadEvent(status))).resolves.toEqual({
-        columns: 1,
-        sort: { field: "editedAt", order: "descending" },
+        sort: "editedAt-descending",
       });
       expect(requireAuthorization).not.toHaveBeenCalled();
       expect(getNarrativeEngine).not.toHaveBeenCalled();
     }
   );
 
-  it("renders the columns and the sort the writer chose from the start", async () => {
+  it("keeps the saved sort and ignores the retired column setting", async () => {
     const cookies = { "project-columns": "2", "project-sort": "title-descending" };
 
     await expect(load(loadEvent("authenticated", cookies))).resolves.toEqual({
-      columns: 2,
-      sort: { field: "title", order: "descending" },
+      sort: "title-descending",
     });
   });
 });

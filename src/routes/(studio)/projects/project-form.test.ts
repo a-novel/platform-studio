@@ -55,7 +55,7 @@ describe("readProjectForm", () => {
 
   it.each([
     ["a blank title", { title: "  " }, [{ field: "title", code: "required" }]],
-    ["a title past 200 characters", { title: "a".repeat(201) }, [{ field: "title", code: "tooLong" }]],
+    ["a title past 80 characters", { title: "a".repeat(81) }, [{ field: "title", code: "tooLong" }]],
     ["a premise past 20,000 characters", { premise: "a".repeat(20_001) }, [{ field: "premise", code: "tooLong" }]],
     ["an unknown language", { language: "de" }, [{ field: "language", code: "required" }]],
     ["more than 10 tags", { tags: "a,b,c,d,e,f,g,h,i,j,k" }, [{ field: "tags", code: "tooMany" }]],

@@ -7,6 +7,7 @@
     chosenLogo,
     fixedProjectsController,
     harbor,
+    logoShapes,
     longest,
     manyProjects,
     newProjectEditor,
@@ -24,17 +25,17 @@
   import { expect, within } from "storybook/test";
 
   const ready: ProjectsModel = { status: "ready", now, projects };
-  const stress: ProjectsModel = { status: "ready", now, projects: [longest, ...projects] };
+  const stress: ProjectsModel = { status: "ready", now, projects: [harbor, longest, cartographer, salt, notebooks] };
   const empty: ProjectsModel = { status: "ready", now, projects: [] };
   const many = manyProjects(41);
   const firstPage: ProjectsModel = { status: "ready", now, projects: many };
   const filledDialog = { genres: ["mystery", "historical", "drama"], tags: ["roman-maritime", "années-50"] };
-  const searchResults = { model: ready, query: "car", matched: 2, pages: [[cartographer, notebooks]] };
-  const noSearchResult = { model: ready, query: "dragon", matched: 0, pages: [] };
+  const searchResults = { model: ready, query: "car", matched: 2, visible: [cartographer, notebooks] };
+  const noSearchResult = { model: ready, query: "dragon", matched: 0, visible: [] };
   const byTitle: Partial<ProjectsControllerState> = {
     model: ready,
-    sort: { field: "title", order: "ascending" },
-    pages: [[notebooks, harbor, salt, cartographer]],
+    sort: "title-ascending",
+    visible: [notebooks, harbor, salt, cartographer],
   };
 
   const { Story } = defineMeta({
@@ -77,16 +78,9 @@
 />
 
 <Story
-  name="Projects, two columns"
-  exportName="ProjectsTwoColumns"
-  args={{ controller: fixedProjectsController({ model: ready, columns: 2 }) }}
-  globals={reviewStoryGlobals.desktop}
-/>
-
-<Story
-  name="Projects, three columns"
-  exportName="ProjectsThreeColumns"
-  args={{ controller: fixedProjectsController({ model: ready, columns: 3 }) }}
+  name="Logo proportions"
+  exportName="LogoProportions"
+  args={{ controller: fixedProjectsController({ model: { status: "ready", now, projects: logoShapes } }) }}
   globals={reviewStoryGlobals.desktop}
 />
 
@@ -98,9 +92,9 @@
 />
 
 <Story
-  name="Longest values, three columns"
-  exportName="LongestThreeColumns"
-  args={{ controller: fixedProjectsController({ model: stress, columns: 3 }) }}
+  name="Full project details"
+  exportName="ProjectDetails"
+  args={{ controller: fixedProjectsController({ model: stress, expandedIDs: [longest.id] }) }}
   globals={reviewStoryGlobals.desktop}
 />
 
@@ -156,14 +150,14 @@
 <Story
   name="Choosing the sort"
   exportName="ChoosingTheSort"
-  args={{ controller: fixedProjectsController({ model: ready }, undefined, { sortFieldOpen: true }) }}
+  args={{ controller: fixedProjectsController({ model: ready }, undefined, { sortSelectOpen: true }) }}
   globals={reviewStoryGlobals.desktop}
 />
 
 <Story
   name="Choosing the sort, mobile"
   exportName="ChoosingTheSortMobile"
-  args={{ controller: fixedProjectsController({ model: ready }, undefined, { sortFieldOpen: true }) }}
+  args={{ controller: fixedProjectsController({ model: ready }, undefined, { sortSelectOpen: true }) }}
   globals={reviewStoryGlobals.mobile}
 />
 
@@ -267,8 +261,7 @@
   args={{
     controller: fixedProjectsController({
       model: firstPage,
-      columns: 2,
-      pages: [many.slice(0, PROJECTS_PAGE)],
+      visible: many.slice(0, PROJECTS_PAGE),
       more: true,
     }),
   }}
@@ -301,6 +294,33 @@
     controller: fixedProjectsController({
       model: ready,
       editor: newProjectEditor({ failure: { status: "failed", feedback: "serviceUnavailable" } }),
+    }),
+  }}
+/>
+
+<Story
+  name="Project saved, logo refused"
+  exportName="LogoRefused"
+  args={{
+    controller: fixedProjectsController({
+      model: ready,
+      editor: newProjectEditor({
+        savedID: harbor.id,
+        logo: chosenLogo,
+        logoRefusal: "dimensions",
+        failure: { status: "logo-refused", project: { ...harbor, updatedAt: now }, refusal: "dimensions" },
+      }),
+    }),
+  }}
+/>
+
+<Story
+  name="Project limit reached"
+  exportName="ProjectLimit"
+  args={{
+    controller: fixedProjectsController({
+      model: ready,
+      editor: newProjectEditor({ failure: { status: "failed", feedback: "projectsFull" } }),
     }),
   }}
 />

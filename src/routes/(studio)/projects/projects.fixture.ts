@@ -5,7 +5,7 @@ import type {
   ProjectsController,
   ProjectsControllerState,
 } from "./controller.svelte";
-import { DEFAULT_PROJECT_SORT, type ProjectSortField } from "./sort";
+import { DEFAULT_PROJECT_SORT, type ProjectSort } from "./sort";
 
 import type { SelectController } from "@a-novel-kit/uikit";
 import { Language } from "@a-novel/service-narrative-engine-rest";
@@ -25,11 +25,26 @@ export const lanternLogo = svg(
   <path d="M54 38 Q64 22 74 38" stroke="#f4e6c2" stroke-width="4" fill="none"/>`
 );
 
+/** A landscape logo on clear glass. The row supplies the only background. */
+export const harborLogo = svg(
+  480,
+  180,
+  `<g fill="none" stroke="#f4c26b" stroke-width="4" stroke-linecap="round">
+    <path d="M37 64V48a17 17 0 0 1 34 0v16M25 67h58M31 78l6 52h34l6-52M29 142h50"/>
+    <path d="M54 15V6M20 33l-9-9M88 33l9-9M11 92H3M105 92h-8"/>
+  </g>
+  <path fill="#f4c26b" d="M54 85q-22 35 0 35t0-35Z"/>
+  <g fill="#f4e6c2" font-family="Georgia, serif" text-anchor="middle">
+    <text x="298" y="77" font-size="67">Les Heures</text>
+    <text x="298" y="148" font-style="italic" font-size="84">claires</text>
+  </g>`
+);
+
 /** A wordmark wider than tall, as a writer would upload a logo. */
 export const wordmarkLogo = svg(
   512,
   128,
-  `<text x="0" y="96" font-family="Georgia, serif" font-size="96" fill="#f4e6c2">Salt &amp; Ash</text>`
+  `<text x="256" y="96" text-anchor="middle" font-family="Georgia, serif" font-size="96" fill="#f4e6c2">Salt &amp; Ash</text>`
 );
 
 /** When the stories' browser read the projects. */
@@ -47,7 +62,7 @@ export const harbor: ProjectRow = {
   tags: ["roman-maritime", "années-50"],
   createdAt: new Date(now.getTime() - 40 * day),
   editedAt: new Date(now.getTime() - 5 * 60_000),
-  logo: lanternLogo,
+  logo: harborLogo,
 };
 
 export const cartographer: ProjectRow = {
@@ -97,11 +112,47 @@ export function manyProjects(count: number): ProjectRow[] {
   }));
 }
 
-/** The most a project can hold: the longest title, a premise past six lines, and every tag at its longest. */
+/** A portrait, an extra-wide wordmark, a missing logo and a typical landscape logo in one list. */
+export const logoShapes: ProjectRow[] = [
+  harbor,
+  {
+    ...cartographer,
+    logo: svg(
+      1024,
+      64,
+      `<text x="512" y="46" text-anchor="middle" fill="#ecdcbd" font-family="Georgia, serif" font-size="39" letter-spacing="2">THE CARTOGRAPHER OF UNMAPPED AFTERNOONS</text>`
+    ),
+  },
+  { ...salt, logo: undefined },
+  {
+    ...notebooks,
+    logo: svg(
+      32,
+      128,
+      `<rect x="1" y="1" width="30" height="126" rx="3" fill="#273c53" stroke="#eec58a" stroke-width="2"/>
+      <path d="M5 10h22M5 16h22M5 112h22M5 118h22" stroke="#eec58a" stroke-width="2"/>
+      <text x="16" y="71" text-anchor="middle" fill="#ffdfaa" font-family="Georgia, serif" font-size="20">VI</text>`
+    ),
+  },
+];
+
+/** Fifty station reports fill the 20,000-character premise, including the paragraph breaks. */
+const reports = Array.from({ length: 50 }, (_, index) => {
+  const station = String(index + 1).padStart(2, "0");
+  const ending = index === 49 ? "At dusk the lamp burns again." : "The foghorn calls her home.";
+  return `Station ${station}. At dawn the tide turns and the lighthouse goes dark. When the fog clears, the whole headland has vanished. Its keeper still sends a weather report every morning. A retired surveyor finds the tower on a map of her childhood village, two hundred miles from the sea. She packs her father’s logbooks and sets out to follow a coastline that nobody else remembers. ${ending}`;
+});
+
+/** A project at the title, premise, genre and tag limits, with the widest and tallest Studio upload. */
 export const longest: ProjectRow = {
   id: "019a5f2e-0000-7000-8000-000000000005",
-  title: "A Treatise on the Slow Disappearance of Lighthouses Along the Northern Coastline".slice(0, 80),
-  premise: Array.from({ length: 14 }, (_, index) => `Sentence ${index + 1} of a premise that keeps going.`).join(" "),
+  title: "A Treatise on the Slow Disappearance of Lighthouses Along the Northern Coastline",
+  premise: reports.join("\n\n"),
+  logo: svg(
+    1024,
+    128,
+    `<text x="512" y="94" text-anchor="middle" fill="#f4e6c2" font-family="Georgia, serif" font-size="88" letter-spacing="4">NORTHERN COAST</text>`
+  ),
   language: Language.En,
   genres: [
     "postApocalyptic",
@@ -115,13 +166,24 @@ export const longest: ProjectRow = {
     "sliceOfLife",
     "historical",
   ],
-  tags: Array.from({ length: 10 }, (_, index) => `${index}-a-tag-at-its-full-size`),
+  tags: [
+    "coastal-weather-stations",
+    "unreliable-cartographers",
+    "abandoned-weather-towers",
+    "northern-coastal-legends",
+    "untranslated-field-notes",
+    "intergenerational-memory",
+    "lighthouse-keepers-diary",
+    "inherited-family-secrets",
+    "archives-and-manuscripts",
+    "forgotten-shipping-lanes",
+  ],
   createdAt: new Date(now.getTime() - 3 * day),
   editedAt: new Date(now.getTime() - 30 * 60_000),
 };
 
 /** A logo chosen in the dialog, waiting for the project to save. */
-export const chosenLogo: LogoDraft = { status: "chosen", file: new File([], "lantern.png"), src: lanternLogo };
+export const chosenLogo: LogoDraft = { status: "chosen", file: new File([], "lantern.png"), src: harborLogo };
 
 /** The dialog opened on a new project. */
 export function newProjectEditor(change: Partial<ProjectEditor> = {}): ProjectEditor {
@@ -148,7 +210,7 @@ export function fixedProjectsController(
     genreQuery?: string;
     tags?: readonly string[];
     languageOpen?: boolean;
-    sortFieldOpen?: boolean;
+    sortSelectOpen?: boolean;
   } = {}
 ): ProjectsController {
   const languageSelect: SelectController<Language> = {
@@ -158,12 +220,12 @@ export function fixedProjectsController(
     toggle: () => spy("languageSelect.toggle"),
     select: (value) => spy("languageSelect.select", value),
   };
-  const sortField: SelectController<ProjectSortField> = {
-    state: { open: controls.sortFieldOpen ?? false, value: state.sort?.field ?? DEFAULT_PROJECT_SORT.field },
-    open: () => spy("sortField.open"),
-    close: () => spy("sortField.close"),
-    toggle: () => spy("sortField.toggle"),
-    select: (value) => spy("sortField.select", value),
+  const sortSelect: SelectController<ProjectSort> = {
+    state: { open: controls.sortSelectOpen ?? false, value: state.sort ?? DEFAULT_PROJECT_SORT },
+    open: () => spy("sortSelect.open"),
+    close: () => spy("sortSelect.close"),
+    toggle: () => spy("sortSelect.toggle"),
+    select: (value) => spy("sortSelect.select", value),
   };
   const projects = state.model?.status === "ready" ? state.model.projects : [];
 
@@ -172,11 +234,11 @@ export function fixedProjectsController(
       model: { status: "starting" },
       editor: null,
       retryHref: "/projects",
-      columns: 1,
+      expandedIDs: [],
       query: "",
       sort: DEFAULT_PROJECT_SORT,
       matched: projects.length,
-      pages: projects.length > 0 ? [projects] : [],
+      visible: projects,
       more: false,
       ...state,
     },
@@ -200,11 +262,10 @@ export function fixedProjectsController(
       add: (text) => (spy("tagInput.add", text), true),
       remove: (index) => spy("tagInput.remove", index),
     },
-    sortField,
+    sortSelect,
     loadMore: () => spy("loadMore"),
-    setColumns: (columns) => spy("setColumns", columns),
     search: (query) => spy("search", query),
-    flipOrder: () => spy("flipOrder"),
+    toggleDetails: (id) => spy("toggleDetails", id),
     create: () => spy("create"),
     chooseLogo: async (file) => spy("chooseLogo", file),
     removeLogo: () => spy("removeLogo"),

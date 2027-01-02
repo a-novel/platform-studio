@@ -2,61 +2,43 @@ import type { ProjectRow } from "./controller.svelte";
 
 import { savePreference } from "@a-novel-kit/nodelib-browser/preferences";
 
-/** The field of a project the list sorts by. */
-export type ProjectSortField = "editedAt" | "createdAt" | "title";
+// Each choice is also its stored cookie value. Ties always keep ID order.
+const sorts = {
+  "editedAt-descending": ["editedAt", -1],
+  "editedAt-ascending": ["editedAt", 1],
+  "createdAt-descending": ["createdAt", -1],
+  "createdAt-ascending": ["createdAt", 1],
+  "title-ascending": ["title", 1],
+  "title-descending": ["title", -1],
+} as const;
 
-/** The direction of a sort. Ascending puts the oldest date and the first title first. */
-export type SortOrder = "ascending" | "descending";
+/** A complete order the writer can choose in one step. */
+export type ProjectSort = keyof typeof sorts;
 
-/** How the list sorts the projects. */
-export interface ProjectSort {
-  field: ProjectSortField;
-  order: SortOrder;
-}
-
-/** The order each field starts in: the latest first for a date, A to Z for the title. */
-export const NATURAL_ORDER: Readonly<Record<ProjectSortField, SortOrder>> = {
-  editedAt: "descending",
-  createdAt: "descending",
-  title: "ascending",
-};
-
-/** The sort a writer who never chose one sees: the last edited first. */
-export const DEFAULT_PROJECT_SORT: ProjectSort = { field: "editedAt", order: "descending" };
-
-/** Names the cookie that keeps the sort, which the server reads to render it from the start. */
+export const DEFAULT_PROJECT_SORT: ProjectSort = "editedAt-descending";
 export const PROJECT_SORT_COOKIE = "project-sort";
 
-/** A cookie value: the field, then the order. */
-const cookieValue = /^(editedAt|createdAt|title)-(ascending|descending)$/;
-
-/** Reads the sort from the cookie's value. The last edited project comes first unless the writer chose another sort. */
+/** Ignores unknown cookie values, including inherited property names. */
 export function parseProjectSort(value: string | undefined): ProjectSort {
-  const match = cookieValue.exec(value ?? "");
-  return match ? { field: match[1] as ProjectSortField, order: match[2] as SortOrder } : DEFAULT_PROJECT_SORT;
+  return value && Object.hasOwn(sorts, value) ? (value as ProjectSort) : DEFAULT_PROJECT_SORT;
 }
 
-/** Keeps the sort in a cookie for a year. */
-export function saveProjectSort({ field, order }: ProjectSort): void {
-  savePreference(PROJECT_SORT_COOKIE, `${field}-${order}`);
+/** Keeps the chosen order for the next visit. */
+export function saveProjectSort(sort: ProjectSort): void {
+  savePreference(PROJECT_SORT_COOKIE, sort);
 }
 
-/**
- * Sorts the projects by the field, in the order. The collator compares titles in the interface's language. Projects
- * that tie keep the order of their IDs, whatever the order.
- */
+/** Compares titles in the interface language and dates by instant. */
 export function sortProjects(
   projects: readonly ProjectRow[],
-  { field, order }: ProjectSort,
+  sort: ProjectSort,
   collator: Intl.Collator
 ): ProjectRow[] {
-  const direction = order === "ascending" ? 1 : -1;
-  return projects.toSorted((a, b) => direction * compareField(field, a, b, collator) || compareIDs(a, b));
-}
-
-function compareField(field: ProjectSortField, a: ProjectRow, b: ProjectRow, collator: Intl.Collator): number {
-  if (field === "title") return collator.compare(a.title, b.title);
-  return a[field].getTime() - b[field].getTime();
+  const [field, direction] = sorts[sort];
+  return projects.toSorted((a, b) => {
+    const difference = field === "title" ? collator.compare(a.title, b.title) : a[field].getTime() - b[field].getTime();
+    return direction * difference || compareIDs(a, b);
+  });
 }
 
 function compareIDs(a: ProjectRow, b: ProjectRow): number {

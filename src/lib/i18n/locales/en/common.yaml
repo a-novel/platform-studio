@@ -10,51 +10,55 @@ privacy:
   noTelemetry: We collect no metrics or logs on this device.
   title: Privacy
 projects:
-  columns:
-    label: Columns
-    one: One column
-    three: Three columns
-    two: Two columns
   count_one: "{{count}} project"
   count_other: "{{count}} projects"
   dialog:
     cancel: Cancel
+    checkFields: Check these fields
+    close: Close
     create: Create project
     createTitle: New project
     feedback:
+      checkProjects: Check your projects in another tab before trying again.
       notFound: This project no longer exists. Close this window to see your projects.
-      projectsFull: You already have 100 projects, the most an account can hold.
-      serviceUnavailable: We couldn’t save your project. Please try again in a few minutes.
-      tooManyAttempts: Too many attempts. Please wait a few minutes before trying again.
+      projectsFull: You’ve reached the limit of 100 projects. Close this window to return to your projects.
+      serviceUnavailable: Keep this window open and try again in a few minutes.
+      tooManyAttempts: Too many attempts. Wait a few minutes and try again.
     genres: Genres
     genresHint: Up to 10.
     genresSearch: Search
-    genresTooMany: A project holds 10 genres at most.
+    genresTooMany: Choose up to 10 genres.
     language: Language
-    languageHint: "Your main language, used by the engine under the hood (note: this is separate from the application language in your account settings and does not affect the UI)."
+    languageHint: Sync and AI features use the project language. Your interface language stays the same.
     languageRequired: Choose the language you write in.
     logo:
-      hint: Shown in place of the project title.
+      hint: For best results, use a light logo on a transparent background, ideally 2:1 and at least 256 × 128 px.
       label: Logo
+    logoPending: Project saved. The logo still needs attention.
     premise: Premise
-    premiseHint: "What your story is about, in a few sentences: who it follows, what they want, and what stands in their way."
-    premiseTooLong: A premise holds 20,000 characters at most.
+    premiseHint: Who wants what, and what stands in their way?
+    premiseTooLong: Shorten the premise to 20,000 characters or fewer.
     refusals:
-      format: Agora couldn’t read this picture. Try another image.
-      tooLarge: This picture is too large. Choose a simpler image.
-      unreadable: This file can’t be opened as an image. Choose another one.
+      dimensions: Choose a logo with smaller dimensions or remove it.
+      format: Choose a different image for the logo or remove it.
+      tooLarge: Choose a smaller logo or remove it.
+      unreadable: Choose an image file your browser can open.
+    saveFailed: We couldn’t save your changes
     saving: Saving…
     tags: Tags
     tagsHint: Space-separated tags. Up to 10, of 24 characters each.
-    tagsTooLong: A tag holds 24 characters at most.
-    tagsTooMany: A project holds 10 tags at most.
+    tagsTooLong: Shorten each tag to 24 characters or fewer.
+    tagsTooMany: Keep up to 10 tags.
     title: Title
     titleRequired: Give the project a title.
-    titleTooLong: A title holds 80 characters at most.
+    titleTooLong: Shorten the title to 80 characters or fewer.
+    unconfirmed: We couldn’t confirm the save
+    update: Save changes
+    updateTitle: Finish setting up your project
   empty:
-    action: Start crafting now
-    description: Shape your story, step by step. Ideas too vast to hold in your head find their place here, and your boldest ambition becomes a manuscript.
-    title: A home for your stories…
+    action: Create your first project
+    description: Start with a working title. Add a premise, genres or tags when you’re ready.
+    title: Your first story
   genreFamilies:
     adventure: Adventure
     audience: Audience
@@ -215,31 +219,35 @@ projects:
     zombies: Zombies
   loading: Loading your projects
   loadingMore: Loading more projects
-  new: Create
+  new: Create a project
   noScript:
     description: Turn on JavaScript in your browser, then reload this page.
     title: Your projects need JavaScript
   results_one: "{{count}} result"
   results_other: "{{count}} results"
   row:
-    created: Created {{when}}
-    edited: Edited {{when}}
+    created: Created
+    details: Details for {{title}}
+    edited: Edited
+    today: Today at {{when}}
   search:
+    clear: Clear search
     label: Search projects
     noMatch: No project matches your search
-    placeholder: Search
+    placeholder: Search by title, premise, genre or tag
   sort:
-    ascending: Ascending order
     by: Sort by
-    createdAt: Created
-    descending: Descending order
-    editedAt: Last edited
-    title: Title
+    newest: Newest projects
+    oldEdits: Oldest edits first
+    oldest: Oldest projects
+    recentEdits: Recently edited
+    titleAZ: Title A to Z
+    titleZA: Title Z to A
   title: Projects
   unavailable:
-    description: We couldn’t load your projects. Please reload this page in a few minutes.
+    description: Reload the page in a few minutes to try again.
     rateLimited: Too many requests. Please wait a few minutes, then reload this page.
-    title: Your projects are unavailable
+    title: We couldn’t load your projects
 shell:
   brand: Studio
   closeNavigation: Close navigation
